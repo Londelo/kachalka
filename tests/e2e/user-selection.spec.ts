@@ -27,7 +27,7 @@ test('full user selection flow', async ({ page }) => {
   await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible({ timeout: 10000 })
 
   // ---- Step 3: Navigate back to user selection ----
-  await page.getByRole('link', { name: 'account_circle' }).click()
+  await page.locator('#header-account-link').click()
   await expect(page.getByRole('heading', { name: 'SELECT COMMANDER' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Bruno' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add User' })).toBeVisible()

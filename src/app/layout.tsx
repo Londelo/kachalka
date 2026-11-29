@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
+import { cookies } from 'next/headers'
 import './globals.css'
 
 export const dynamic = 'force-dynamic'
 import { validateEnv } from '@/config/env'
 import { runMigrations } from '@/db/migrate'
+import { getCurrentCommanderAction } from '@/features/user/user-server-actions'
 import AppShell from '@/components/app-shell.client'
 import LoadingProviderClient from '@/components/loading-provider.client'
 import LoadingScreen from '@/components/loading-screen'
@@ -13,9 +15,14 @@ export const metadata = {
   description: 'Track your weightlifting workouts',
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   validateEnv()
   runMigrations()
+
+  const cookieStore = await cookies()
+  const rawUserId = cookieStore.get('kachalka.userId')?.value
+  const identity = await getCurrentCommanderAction(rawUserId)
+  const commanderName = identity.status === 'identified' ? identity.name : null
 
   return (
     <html lang="en">
@@ -30,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="bg-background text-on-surface font-body-md">
-        <AppShell>
+        <AppShell commanderName={commanderName}>
           <LoadingProviderClient>
             <main id="app-main">{children}</main>
             <LoadingScreen />
