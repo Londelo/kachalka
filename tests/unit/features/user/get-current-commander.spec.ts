@@ -284,18 +284,13 @@ describe('getCurrentCommanderUseCase', () => {
         expect(identifiedResult.userId).toBeGreaterThanOrEqual(1)
       })
 
-      it.fails(
-        'KNOWN GAP: execute(1) with a stored name of "   " returns identified instead of throwing — ' +
-          'commander-identity.ts checks name.length === 0, so a whitespace-only name is constructible and ' +
-          'reaches the header as a blank. Needs name.trim().length === 0.',
-        () => {
-          const repo = makeRepo(vi.fn().mockReturnValue(user(1, '   ')))
+      it('refuses a stored name of "   " — a whitespace-only name is not a name', () => {
+        const repo = makeRepo(vi.fn().mockReturnValue(user(1, '   ')))
 
-          expect(() => getCurrentCommanderUseCase(repo).execute(1)).toThrow(
-            'CommanderIdentity name must be a non-empty string',
-          )
-        },
-      )
+        expect(() => getCurrentCommanderUseCase(repo).execute(1)).toThrow(
+          'CommanderIdentity name must be a non-blank string',
+        )
+      })
     })
   })
 
@@ -367,13 +362,21 @@ describe('identified', () => {
     expect(() => identified(userId, name)).toThrow()
   })
 
-  it.fails(
-    'KNOWN GAP: identified(1, "   ") is constructible — the guard is name.length === 0, not ' +
-      'name.trim().length === 0, so a whitespace-only name survives into the header as a blank',
-    () => {
-      expect(() => identified(1, '   ')).toThrow()
-    },
-  )
+  it('refuses a whitespace-only name', () => {
+    expect(() => identified(1, '   ')).toThrow(
+      'CommanderIdentity name must be a non-blank string',
+    )
+  })
+
+  it('stores a whitespace-padded name verbatim while trimming only for the guard', () => {
+    const identity = identified(1, '  Bruno ')
+
+    if (identity.status !== 'identified') {
+      throw new Error('expected an identified identity')
+    }
+    expect(identity.name).toBe('  Bruno ')
+    expect(identity.name).not.toBe(identity.name.trim())
+  })
 
   it('refuses a blank name without ever returning a value', () => {
     let threw = false
