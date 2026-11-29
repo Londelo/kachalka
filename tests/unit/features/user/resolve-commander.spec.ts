@@ -25,6 +25,7 @@ const UNREADABLE_COOKIES = [
   { name: 'a whitespace-only string', raw: '   ' },
   { name: 'letters', raw: 'abc' },
   { name: 'a negative id', raw: '-5' },
+  { name: 'zero, which is not a commander anyone could have chosen', raw: '0' },
   { name: 'exponent notation', raw: '1e3' },
   { name: 'a digit run beyond the safe integer range', raw: '99999999999999999999' },
 ]
@@ -70,16 +71,6 @@ describe('createResolveCommander', () => {
       })
       expect(findUserById).toHaveBeenCalledTimes(1)
       expect(findUserById).toHaveBeenCalledWith(7)
-    })
-
-    it('reports deleted for a saved zero rather than treating it as no choice', async () => {
-      const { deps, findUserById } = makeDeps(() => '0', () => undefined)
-
-      await expect(createResolveCommander(deps).execute()).resolves.toEqual({
-        status: 'unidentified',
-        reason: 'deleted',
-      })
-      expect(findUserById).toHaveBeenCalledWith(0)
     })
   })
 

@@ -21,7 +21,6 @@ const verdictValidCases = [
   { name: 'a multi-digit id', input: '42', userId: 42 },
   { name: 'digits wrapped in spaces', input: ' 42 ', userId: 42 },
   { name: 'leading zeros', input: '007', userId: 7 },
-  { name: 'zero', input: '0', userId: 0 },
   { name: 'the last safe integer', input: '9007199254740991', userId: Number.MAX_SAFE_INTEGER },
 ]
 
@@ -31,6 +30,7 @@ const verdictMalformedCases = [
   { name: 'letters then digits', input: 'abc12' },
   { name: 'a negative id', input: '-5' },
   { name: 'an explicitly positive id', input: '+5' },
+  { name: 'zero, which is not a commander anyone could have chosen', input: '0' },
   { name: 'a decimal', input: '1.5' },
   { name: 'exponent notation', input: '1e3' },
   { name: 'hexadecimal notation', input: '0x1f' },
