@@ -11,11 +11,7 @@ interface HeaderProps {
 export default function Header({ onMenuToggle, commanderName = null }: HeaderProps) {
   const pathname = usePathname()
   const isSelectUser = pathname === '/'
-  const showName =
-    commanderName !== null &&
-    commanderName !== undefined &&
-    commanderName.trim() !== '' &&
-    !isSelectUser
+  const showName = commanderName !== null && !isSelectUser
 
   return (
     <header
