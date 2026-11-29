@@ -1,4 +1,15 @@
-export type UnidentifiedReason = 'no-selection' | 'not-found'
+/**
+ * Every cause a commander verdict can come back unidentified for, in one vocabulary:
+ * `no-selection` / `not-found` belong to the explicit-id lookup, `no-choice` / `deleted`
+ * / `unreadable` to the cookie-driven resolution. Consumers switch on these strings, so
+ * a cause is added here and nowhere else.
+ */
+export type UnidentifiedReason =
+  | 'no-selection'
+  | 'not-found'
+  | 'no-choice'
+  | 'deleted'
+  | 'unreadable'
 
 export type CommanderIdentity =
   | { status: 'identified'; userId: number; name: string }

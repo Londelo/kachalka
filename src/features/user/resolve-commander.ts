@@ -2,11 +2,12 @@ import { cookies } from 'next/headers'
 import { getDatabase } from '@/config/db'
 import { createSqliteUserRepository } from '@/features/user/user-repo-impl'
 import { parseUserIdCookie, type UserIdCookieVerdict } from '@/features/user/parse-user-id-cookie'
+import {
+  identified,
+  unidentified,
+  type CommanderIdentity,
+} from '@/features/user/commander-identity'
 import type { User } from '@/features/user/user-entity'
-
-export type CommanderIdentity =
-  | { status: 'identified'; userId: number; name: string }
-  | { status: 'unidentified'; reason: 'no-choice' | 'deleted' | 'unreadable' }
 
 export type ResolveCommanderDeps = {
   readUserIdCookie: () => string | undefined | Promise<string | undefined>
@@ -22,27 +23,29 @@ export function createResolveCommander(deps: ResolveCommanderDeps) {
       const parsed: UserIdCookieVerdict = parseUserIdCookie(raw)
 
       if (parsed.status === 'absent') {
-        return { status: 'unidentified', reason: 'no-choice' }
+        return unidentified('no-choice')
       }
 
       if (parsed.status === 'empty' || parsed.status === 'malformed') {
-        return { status: 'unidentified', reason: 'unreadable' }
+        return unidentified('unreadable')
       }
 
       try {
         const user = deps.findUserById(parsed.userId)
 
         if (user === undefined) {
-          return { status: 'unidentified', reason: 'deleted' }
+          return unidentified('deleted')
         }
 
-        return { status: 'identified', userId: user.id.value, name: user.name }
+        return identified(user.id.value, user.name)
       } catch {
         // A repository failure is reported as 'unreadable' on purpose: the guard
         // downstream bounces on any 'unidentified' verdict, so a database failure
         // fails closed — the person returns to SELECT COMMANDER rather than staying
-        // inside the app holding an identity the app could not confirm.
-        return { status: 'unidentified', reason: 'unreadable' }
+        // inside the app holding an identity the app could not confirm. A record that
+        // breaks identified()'s invariants is an identity the app could not confirm
+        // either, so it lands in the same arm.
+        return unidentified('unreadable')
       }
     },
   }

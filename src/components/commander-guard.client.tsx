@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
-import type { CommanderIdentity } from '@/features/user/resolve-commander'
+import type { CommanderIdentity } from '@/features/user/commander-identity'
 
 interface CommanderGuardProps {
   identity: CommanderIdentity
