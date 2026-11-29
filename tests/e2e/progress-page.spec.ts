@@ -390,8 +390,9 @@ test('multiple exercises in ALL mode shows all in chart', async ({ page }) => {
 
 test('redirects to home when no user cookie', async ({ page }) => {
   await page.goto('http://localhost:3111/progress')
-
-  await expect(page.locator('[id="progress-page"]')).toBeVisible({ timeout: 10000 })
+  // Without a user cookie, CommanderGuard suppresses the children and replaces to /
+  // The progress page should never render
+  await expect(page.locator('[id="progress-page"]')).not.toBeVisible({ timeout: 10000 })
 })
 
 test('dropdown is empty when no exercises have logs', async ({ page }) => {
