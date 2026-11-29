@@ -1,16 +1,18 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { getDatabase } from '@/config/db'
 import { createSqliteUserRepository } from '@/features/user/user-repo-impl'
 import { createUserUseCase } from '@/features/user/create-user'
 import { getUsersUseCase } from '@/features/user/get-users'
-import { parseUserIdCookieValue } from '@/features/user/parse-user-id-cookie'
-import { getCurrentCommanderUseCase } from '@/features/user/get-current-commander'
 import {
-  unidentified,
-  type CommanderIdentity,
-} from '@/features/user/commander-identity'
+  createResolveCommander,
+  type ResolveCommanderDeps,
+} from '@/features/user/resolve-commander'
+import type { CommanderIdentity } from '@/features/user/commander-identity'
 import type { User } from '@/features/user/user-entity'
+
+const USER_ID_COOKIE_NAME = 'kachalka.userId'
 
 export async function createUserAction(
   name: string,
@@ -58,16 +60,14 @@ export async function deleteUserAction(
   }
 }
 
-export async function getCurrentCommanderAction(
-  cookieValue: string | undefined,
-): Promise<CommanderIdentity> {
-  try {
-    const db = getDatabase()
-    const repo = createSqliteUserRepository(db)
-    const useCase = getCurrentCommanderUseCase(repo)
-    const parsed = parseUserIdCookieValue(cookieValue)
-    return useCase.execute(parsed)
-  } catch {
-    return unidentified('no-selection')
+export async function resolveCommander(): Promise<CommanderIdentity> {
+  const deps: ResolveCommanderDeps = {
+    readUserIdCookie: async () => {
+      const cookieStore = await cookies()
+      return cookieStore.get(USER_ID_COOKIE_NAME)?.value
+    },
+    findUserById: createSqliteUserRepository(getDatabase()).findById,
   }
+
+  return createResolveCommander(deps).execute()
 }
