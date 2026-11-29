@@ -31,6 +31,14 @@ const describeThrownValue = (value: unknown): string => {
   return String(value)
 }
 
+const readField = (error: object, key: string): unknown => {
+  try {
+    return Reflect.get(error, key)
+  } catch {
+    return undefined
+  }
+}
+
 const describeCause = (cause: unknown): string | undefined => {
   if (cause instanceof Error) {
     return `${cause.name}: ${cause.message}`
@@ -50,8 +58,8 @@ export function formatError(error: unknown): FormattedError {
     return { name: UNKNOWN_ERROR_NAME, message: describeThrownValue(error) }
   }
 
-  const code: unknown = Reflect.get(error, 'code')
-  const cause = describeCause(error.cause)
+  const code = readField(error, 'code')
+  const cause = describeCause(readField(error, 'cause'))
 
   return {
     name: error.name,
