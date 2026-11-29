@@ -1,14 +1,3 @@
-/**
- * The four causes a commander verdict can come back unidentified for. Consumers switch on
- * these strings, so a cause is added here and nowhere else, and only when something in
- * `src/` can actually return it.
- *
- * `unreadable` and `lookup-failed` are kept apart because their remedies differ: the first
- * means the person's own saved value is junk, so bouncing them to the picker is the only
- * remedy there is; the second means the saved value was fine and the store would not
- * answer, so the fault is operational and a retry can clear it. Both still bounce — the
- * guard downstream treats every arm as unidentified.
- */
 export type UnidentifiedReason =
   | 'no-choice'
   | 'deleted'

@@ -1,13 +1,3 @@
-/**
- * The parts of an unknown thrown value that are safe to spread into a log object.
- * `code` is what a better-sqlite3 fault carries (`SQLITE_BUSY`, `SQLITE_CANTOPEN`);
- * `cause` is what an Error wrapped by another Error carries. A field the thrown value
- * does not have is left absent rather than guessed at, so an absent `code` means the
- * fault was not a driver fault and not that the driver was not asked.
- *
- * Total by design: it is called from inside `catch` blocks, and a formatter that throws
- * there would turn a logged fault into an unhandled rejection.
- */
 export type FormattedError = {
   name: string
   message: string
