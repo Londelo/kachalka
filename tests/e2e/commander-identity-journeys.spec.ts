@@ -273,29 +273,9 @@ test('a commander with a name too long for the header is shortened on every scre
   }
 })
 
-// KNOWN DEFECT — the app does not bounce a person it can no longer identify when they move
-// between screens the way a real person moves between screens.
-//
-// Reproduced: enter as a valid commander, delete that commander's row, then use the drawer
-// (the app's own navigation, a client-side transition) to reach another screen. The URL
-// becomes /plan, the person is standing inside the app, and the header still renders the
-// deleted commander's name. A full document reload does bounce them and clears the name.
-//
-// Cause: resolveCommander() runs in the root layout, so CommanderGuard only ever receives a
-// fresh verdict when the server renders a document. Next.js keeps the shared layout across a
-// client-side transition, so the guard keeps the stale 'identified' prop from the last full
-// load and mustBounce never becomes true. usePathname() updates; the identity does not.
-//
-// Owned by feature "Unidentified Commander Bounce". Its own tier drove every bounce with a
-// full document load, which is the one path that works, so the guard's real-world path was
-// never exercised. Marked test.fail() so the defect is recorded in executable form without
-// holding the whole epic suite red; it turns the run red with "passed unexpectedly" the
-// moment someone fixes the guard, which is when this marker must be removed.
 test('a commander deleted while they are browsing is bounced the moment they move to another screen', async ({
   page,
 }) => {
-  test.fail()
-
   const bruno = seedCommander('Bruno')
   seedCommander('Alpha')
 
