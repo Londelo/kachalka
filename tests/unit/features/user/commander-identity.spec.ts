@@ -23,8 +23,10 @@ describe('isIdentified / isUnidentified', () => {
   })
 
   it.each([
-    { name: 'no-selection', reason: 'no-selection' as const },
-    { name: 'not-found', reason: 'not-found' as const },
+    { name: 'no-choice', reason: 'no-choice' as const },
+    { name: 'deleted', reason: 'deleted' as const },
+    { name: 'unreadable', reason: 'unreadable' as const },
+    { name: 'lookup-failed', reason: 'lookup-failed' as const },
   ])('classifies an unidentified identity, $name', ({ reason }) => {
     const identity = unidentified(reason)
 
@@ -35,8 +37,8 @@ describe('isIdentified / isUnidentified', () => {
   it('reports exactly one case as true for every identity', () => {
     const identities = [
       identified(1, 'Bruno'),
-      unidentified('no-selection'),
-      unidentified('not-found'),
+      unidentified('no-choice'),
+      unidentified('lookup-failed'),
     ]
 
     for (const identity of identities) {
@@ -56,13 +58,13 @@ describe('isIdentified / isUnidentified', () => {
   })
 
   it('narrows so the reason is reachable under isUnidentified', () => {
-    const identity = unidentified('not-found')
+    const identity = unidentified('lookup-failed')
 
     if (!isUnidentified(identity)) {
       throw new Error('expected an unidentified identity')
     }
 
-    expect(identity.reason).toBe('not-found')
+    expect(identity.reason).toBe('lookup-failed')
   })
 })
 
@@ -132,18 +134,20 @@ describe('identified', () => {
 
 describe('unidentified', () => {
   it.each([
-    { name: 'no-selection', reason: 'no-selection' as const },
-    { name: 'not-found', reason: 'not-found' as const },
+    { name: 'no-choice', reason: 'no-choice' as const },
+    { name: 'deleted', reason: 'deleted' as const },
+    { name: 'unreadable', reason: 'unreadable' as const },
+    { name: 'lookup-failed', reason: 'lookup-failed' as const },
   ])('builds the $name case', ({ reason }) => {
     expect(unidentified(reason)).toEqual({ status: 'unidentified', reason })
   })
 
   it('returns a frozen object', () => {
-    const identity = unidentified('not-found')
+    const identity = unidentified('unreadable')
 
     expect(Object.isFrozen(identity)).toBe(true)
-    tryMutate(identity, 'reason', 'no-selection')
+    tryMutate(identity, 'reason', 'lookup-failed')
     tryMutate(identity, 'status', 'identified')
-    expect(identity).toEqual({ status: 'unidentified', reason: 'not-found' })
+    expect(identity).toEqual({ status: 'unidentified', reason: 'unreadable' })
   })
 })
