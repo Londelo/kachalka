@@ -28,6 +28,7 @@ export default function UserSelectionClient({
   function handleSelect(userId: number): void {
     setCookie('kachalka.userId', String(userId))
     router.push('/today')
+    router.refresh()
   }
 
   return (
