@@ -41,7 +41,7 @@ export default function Header({ onMenuToggle, commanderName = null }: HeaderPro
         {showName && (
           <span
             data-id="header-commander-name"
-            className="truncate max-w-[min(40vw,12rem)] min-w-0 font-label-bold text-label-bold text-primary"
+            className="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary"
           >
             {commanderName}
           </span>
