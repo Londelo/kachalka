@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { getHistoryAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
+import { useCommanderId } from '@/components/commander-context'
 
 type HistoryEntry = {
   date: string
@@ -18,6 +19,7 @@ type HistoryEntry = {
 
 export default function HistoryPageClient() {
   const router = useRouter()
+  const userId = useCommanderId()
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedLog, setSelectedLog] = useState<{
@@ -30,8 +32,7 @@ export default function HistoryPageClient() {
 
   useEffect(() => {
     start('history')
-    const userId = getStoredUserId()
-    if (!userId) {
+    if (userId === null) {
       end('history')
       router.push('/')
       return
@@ -46,12 +47,7 @@ export default function HistoryPageClient() {
     return () => {
       end('history')
     }
-  }, [])
-
-  function getStoredUserId(): number | null {
-    const match = document.cookie.match(/kachalka\.userId=(\d+)/)
-    return match ? Number(match[1]) : null
-  }
+  }, [router, userId])
 
   function formatDate(dateStr: string): string {
     const d = new Date(dateStr + 'T00:00:00')

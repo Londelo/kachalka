@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { logWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
+import { useCommanderId } from '@/components/commander-context'
 import type { WorkoutSet } from '@/features/workout/types'
 import { jsDayToAppIndex } from '@/shared/utils/date'
 
@@ -26,11 +27,6 @@ function generateId(): string {
 
 function defaultSet(): WorkoutSet {
   return { id: generateId(), reps: 1, weight: 0 }
-}
-
-function getStoredUserId(): number | null {
-  const match = document.cookie.match(/kachalka\.userId=(\d+)/)
-  return match ? Number(match[1]) : null
 }
 
 function ExerciseCard({
@@ -192,6 +188,7 @@ function ExerciseCard({
 
 export default function TodayPage() {
   const router = useRouter()
+  const userId = useCommanderId()
   const [exercises, setExercises] = useState<ExerciseItem[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -210,8 +207,7 @@ export default function TodayPage() {
   // Load exercises on mount
   useEffect(() => {
     start('today')
-    const userId = getStoredUserId()
-    if (!userId) {
+    if (userId === null) {
       end('today')
       router.push('/')
       return
@@ -251,7 +247,7 @@ export default function TodayPage() {
     return () => {
       end('today')
     }
-  }, [])
+  }, [router, userId])
 
   // Cleanup: clear all debounce timers on unmount
   useEffect(() => {
@@ -295,8 +291,7 @@ export default function TodayPage() {
 
   // Debounced save: filter empty sets, call logWorkoutAction
   async function debouncedSave(exerciseId: number): Promise<void> {
-    const userId = getStoredUserId()
-    if (!userId) return
+    if (userId === null) return
 
     const sets = exerciseSetsRef.current.get(exerciseId)
     if (!sets) return

@@ -10,6 +10,7 @@ import AppShell from '@/components/app-shell.client'
 import LoadingProviderClient from '@/components/loading-provider.client'
 import LoadingScreen from '@/components/loading-screen'
 import CommanderGuard from '@/components/commander-guard.client'
+import { CommanderProvider } from '@/components/commander-context'
 
 export const metadata = {
   title: 'Kachalka',
@@ -22,6 +23,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   const identity = await resolveCommander()
   const commanderName = isIdentified(identity) ? identity.name : null
+  const commanderId = isIdentified(identity) ? identity.userId : null
 
   return (
     <html lang="en">
@@ -38,10 +40,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="bg-background text-on-surface font-body-md">
         <AppShell commanderName={commanderName}>
           <LoadingProviderClient>
-            <main id="app-main">
-              <CommanderGuard identity={identity}>{children}</CommanderGuard>
-            </main>
-            <LoadingScreen />
+            <CommanderProvider userId={commanderId}>
+              <main id="app-main">
+                <CommanderGuard identity={identity}>{children}</CommanderGuard>
+              </main>
+              <LoadingScreen />
+            </CommanderProvider>
           </LoadingProviderClient>
         </AppShell>
       </body>
