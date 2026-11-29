@@ -1,8 +1,7 @@
 /**
- * Every cause a commander verdict can come back unidentified for, in one vocabulary:
- * `no-selection` / `not-found` belong to the explicit-id lookup, `no-choice` / `deleted`
- * / `unreadable` / `lookup-failed` to the cookie-driven resolution. Consumers switch on
- * these strings, so a cause is added here and nowhere else.
+ * The four causes a commander verdict can come back unidentified for. Consumers switch on
+ * these strings, so a cause is added here and nowhere else, and only when something in
+ * `src/` can actually return it.
  *
  * `unreadable` and `lookup-failed` are kept apart because their remedies differ: the first
  * means the person's own saved value is junk, so bouncing them to the picker is the only
@@ -11,8 +10,6 @@
  * guard downstream treats every arm as unidentified.
  */
 export type UnidentifiedReason =
-  | 'no-selection'
-  | 'not-found'
   | 'no-choice'
   | 'deleted'
   | 'unreadable'
