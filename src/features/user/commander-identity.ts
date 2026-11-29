@@ -9,8 +9,8 @@ export function identified(userId: number, name: string): CommanderIdentity {
     throw new Error(`CommanderIdentity userId must be a positive integer, got: ${userId}`)
   }
 
-  if (typeof name !== 'string' || name.length === 0) {
-    throw new Error('CommanderIdentity name must be a non-empty string')
+  if (typeof name !== 'string' || name.trim().length === 0) {
+    throw new Error('CommanderIdentity name must be a non-blank string')
   }
 
   return Object.freeze({ status: 'identified', userId, name })
