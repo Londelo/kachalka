@@ -1,6 +1,3 @@
-import { cookies } from 'next/headers'
-import { getDatabase } from '@/config/db'
-import { createSqliteUserRepository } from '@/features/user/user-repo-impl'
 import { parseUserIdCookie, type UserIdCookieVerdict } from '@/features/user/parse-user-id-cookie'
 import {
   identified,
@@ -14,8 +11,6 @@ export type ResolveCommanderDeps = {
   readUserIdCookie: () => string | undefined | Promise<string | undefined>
   findUserById: (id: number) => User | undefined
 }
-
-const USER_ID_COOKIE_NAME = 'kachalka.userId'
 
 // This repo has no logger, so a colon-namespaced console.error is the only trace this
 // path leaves. Without it a database fault and a corrupt cookie are indistinguishable
@@ -61,16 +56,4 @@ export function createResolveCommander(deps: ResolveCommanderDeps) {
       }
     },
   }
-}
-
-export async function resolveCommander(): Promise<CommanderIdentity> {
-  const deps: ResolveCommanderDeps = {
-    readUserIdCookie: async () => {
-      const cookieStore = await cookies()
-      return cookieStore.get(USER_ID_COOKIE_NAME)?.value
-    },
-    findUserById: createSqliteUserRepository(getDatabase()).findById,
-  }
-
-  return createResolveCommander(deps).execute()
 }
