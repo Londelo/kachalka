@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3'
 import { test, expect } from '@playwright/test'
 import type { Page, Response } from '@playwright/test'
-import { loginAsUserId } from './helpers'
+import { loginAsUserId, travelTo } from './helpers'
 
 const db = new Database('data/kachalka.db')
 db.pragma('foreign_keys = ON')
@@ -67,24 +67,36 @@ function selectCommanderHeading(page: Page) {
   return page.getByRole('heading', { name: 'SELECT COMMANDER' })
 }
 
-async function expectStandingOnSelectCommander(page: Page, response: Response | null): Promise<void> {
-  expect(response, 'the navigation itself must not be a server error').not.toBeNull()
-  expect(response!.status(), `the navigation returned ${response!.status()}`).toBeLessThan(500)
-
+// Standing on the picker with no identity anywhere. Says nothing about any particular commander
+// being gone: a commander who is still in the database is legitimately offered as a card here.
+async function expectBouncedToSelectCommander(page: Page): Promise<void> {
   await expect(page).toHaveURL('/')
   await expect(selectCommanderHeading(page)).toBeVisible()
 
   await expect(page.locator('#user-selection-main')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Add User' })).toBeVisible()
 
-  await expect(page.locator('#app-main').getByText('Bruno')).toHaveCount(0)
-  await expect(page.locator('#user-cards-grid').getByRole('button', { name: 'Bruno' })).toHaveCount(0)
   await expect(page.locator('[data-id="header-commander-name"]')).toHaveCount(0)
 
   const body = await page.locator('body').innerText()
   for (const surface of ERROR_SURFACES) {
     expect(body, `the page must not surface "${surface}"`).not.toContain(surface)
   }
+}
+
+// Only sound for a commander who is no longer in the database — their name must survive nowhere.
+async function expectNoTraceOfCommander(page: Page, name: string): Promise<void> {
+  await expect(page.locator('#app-main').getByText(name)).toHaveCount(0)
+  await expect(page.locator('#user-cards-grid').getByRole('button', { name })).toHaveCount(0)
+  await expect(page.locator('#app-header')).not.toContainText(name)
+}
+
+async function expectStandingOnSelectCommander(page: Page, response: Response | null): Promise<void> {
+  expect(response, 'the navigation itself must not be a server error').not.toBeNull()
+  expect(response!.status(), `the navigation returned ${response!.status()}`).toBeLessThan(500)
+
+  await expectBouncedToSelectCommander(page)
+  await expectNoTraceOfCommander(page, 'Bruno')
 }
 
 async function openAndCloseTheAddUserFlow(page: Page): Promise<void> {
@@ -237,9 +249,77 @@ test('deleting the chosen commander mid-session bounces the next navigation with
   await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible({ timeout: 10000 })
 
   deleteCommander(bruno)
+  await travelTo(page, 'PLAN')
+
+  await expectBouncedToSelectCommander(page)
+  await expectNoTraceOfCommander(page, 'Bruno')
+  expect(problems.filter((p) => NAVIGATION_NOISE.test(p))).toEqual([])
+})
+
+test('a commander deleted mid-session is bounced by a deep link that asks the server for a new document', async ({
+  page,
+}) => {
+  const problems = collectErrorSurfaces(page)
+  const bruno = seedCommander('Bruno')
+  seedCommander('Alpha')
+  await loginAsUserId(page, bruno)
+
+  await page.goto('/today')
+  await expect(page).toHaveURL('/today')
+  await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible({ timeout: 10000 })
+
+  deleteCommander(bruno)
   const response = await page.goto('/plan')
 
   await expectStandingOnSelectCommander(page, response)
+  expect(problems.filter((p) => NAVIGATION_NOISE.test(p))).toEqual([])
+})
+
+// Both cookie-state travels below go to FORCE PROGRESSION: it is the one screen whose client-side
+// transition the server does not re-render, so the guard's own re-read is the only thing that can
+// bounce it. /history and /plan bounce from a stale server prop alone, so a test that travels there
+// passes even when the guard never fires.
+test('a saved choice that vanishes mid-session is bounced the moment the person presses a drawer link', async ({
+  page,
+}) => {
+  const problems = collectErrorSurfaces(page)
+  const bruno = seedCommander('Bruno')
+  seedCommander('Alpha')
+  await loginAsUserId(page, bruno)
+
+  await page.goto('/today')
+  await expect(page).toHaveURL('/today')
+  await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-id="header-commander-name"]')).toHaveText('Bruno')
+
+  await page.context().clearCookies()
+  await travelTo(page, 'PROGRESS')
+
+  await expectBouncedToSelectCommander(page)
+  await expect(page.getByRole('heading', { name: 'FORCE PROGRESSION' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toHaveCount(0)
+  expect(problems.filter((p) => NAVIGATION_NOISE.test(p))).toEqual([])
+})
+
+test('a saved choice that turns to nonsense mid-session is bounced the moment the person presses a drawer link', async ({
+  page,
+}) => {
+  const problems = collectErrorSurfaces(page)
+  const bruno = seedCommander('Bruno')
+  seedCommander('Alpha')
+  await loginAsUserId(page, bruno)
+
+  await page.goto('/today')
+  await expect(page).toHaveURL('/today')
+  await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-id="header-commander-name"]')).toHaveText('Bruno')
+
+  await loginAsUserId(page, 'abc')
+  await travelTo(page, 'PROGRESS')
+
+  await expectBouncedToSelectCommander(page)
+  await expect(page.getByRole('heading', { name: 'FORCE PROGRESSION' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toHaveCount(0)
   expect(problems.filter((p) => NAVIGATION_NOISE.test(p))).toEqual([])
 })
 
