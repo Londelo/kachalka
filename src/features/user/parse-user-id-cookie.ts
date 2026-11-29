@@ -33,13 +33,3 @@ export function parseUserIdCookie(raw: string | undefined | null): UserIdCookieV
 
   return { status: 'valid', userId }
 }
-
-export function parseUserIdCookieValue(raw: string | undefined): number | null {
-  const verdict = parseUserIdCookie(raw)
-
-  if (verdict.status !== 'valid' || verdict.userId === 0) {
-    return null
-  }
-
-  return verdict.userId
-}
