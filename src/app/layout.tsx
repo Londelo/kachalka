@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
-import { cookies } from 'next/headers'
 import './globals.css'
 
 export const dynamic = 'force-dynamic'
 import { validateEnv } from '@/config/env'
 import { runMigrations } from '@/db/migrate'
-import { getCurrentCommanderAction } from '@/features/user/user-server-actions'
+import { resolveCommander } from '@/features/user/resolve-commander'
 import AppShell from '@/components/app-shell.client'
 import LoadingProviderClient from '@/components/loading-provider.client'
 import LoadingScreen from '@/components/loading-screen'
+import CommanderGuard from '@/components/commander-guard.client'
 
 export const metadata = {
   title: 'Kachalka',
@@ -19,9 +19,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   validateEnv()
   runMigrations()
 
-  const cookieStore = await cookies()
-  const rawUserId = cookieStore.get('kachalka.userId')?.value
-  const identity = await getCurrentCommanderAction(rawUserId)
+  const identity = await resolveCommander()
   const commanderName = identity.status === 'identified' ? identity.name : null
 
   return (
@@ -39,7 +37,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body className="bg-background text-on-surface font-body-md">
         <AppShell commanderName={commanderName}>
           <LoadingProviderClient>
-            <main id="app-main">{children}</main>
+            <main id="app-main">
+              <CommanderGuard identity={identity}>{children}</CommanderGuard>
+            </main>
             <LoadingScreen />
           </LoadingProviderClient>
         </AppShell>
