@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { resolveCommander } from '@/features/user/user-server-actions'
 import {
+  isUnidentified,
   unidentified,
   type CommanderIdentity,
 } from '@/features/user/commander-identity'
@@ -59,7 +60,7 @@ export default function CommanderGuard({ identity, children }: CommanderGuardPro
   // a commander, because the read for the route they just pushed has not landed yet.
   const mustBounce =
     resolved.path === pathname &&
-    resolved.verdict.status === 'unidentified' &&
+    isUnidentified(resolved.verdict) &&
     !isSelectCommander
 
   // `pathname` is a dependency because the verdict can already be a bounce when a fresh navigation

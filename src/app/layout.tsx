@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { validateEnv } from '@/config/env'
 import { runMigrations } from '@/db/migrate'
 import { resolveCommander } from '@/features/user/user-server-actions'
+import { isIdentified } from '@/features/user/commander-identity'
 import AppShell from '@/components/app-shell.client'
 import LoadingProviderClient from '@/components/loading-provider.client'
 import LoadingScreen from '@/components/loading-screen'
@@ -20,7 +21,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   runMigrations()
 
   const identity = await resolveCommander()
-  const commanderName = identity.status === 'identified' ? identity.name : null
+  const commanderName = isIdentified(identity) ? identity.name : null
 
   return (
     <html lang="en">
