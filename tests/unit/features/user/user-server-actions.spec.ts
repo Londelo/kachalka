@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { getDatabase } from '@/config/db'
+import { createSqliteUserRepository } from '@/features/user/user-repo-impl'
 
 const mockDb = {}
 
@@ -23,6 +25,9 @@ const mockUser = {
   name: 'Alice',
 }
 
+const mockGetDatabase = vi.mocked(getDatabase)
+const mockCreateSqliteUserRepository = vi.mocked(createSqliteUserRepository)
+
 vi.mock('@/config/db', () => ({
   getDatabase: vi.fn(() => mockDb),
 }))
@@ -43,6 +48,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   mockCreateUser.execute.mockReset()
   mockGetUsers.execute.mockReset()
+  mockGetDatabase.mockReset().mockReturnValue(mockDb as never)
+  mockCreateSqliteUserRepository.mockReset().mockReturnValue(mockRepo as never)
 })
 
 describe('createUserAction', () => {

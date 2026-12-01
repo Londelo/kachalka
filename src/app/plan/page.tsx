@@ -15,14 +15,9 @@ import type { RoutineAssignment } from "@/features/routine/routine-entity";
 import { numberToDayOfWeek, DAY_NAMES } from "@/features/routine/routine-entity";
 import { getAssignmentsForDay, getDayLabel, isDaySelected } from './utils'
 import { useLoading } from '@/components/loading-context'
+import { useCommanderId } from '@/components/commander-context'
 
 const DAYS = DAY_NAMES;
-
-/** Extract the current user ID from the session cookie. */
-function getUserId(): number {
-  const cookieMatch = document.cookie.match(/kachalka\.userId=(\d+)/);
-  return cookieMatch ? parseInt(cookieMatch[1], 10) : 0;
-}
 
 interface ExerciseOption {
   id: number;
@@ -33,6 +28,7 @@ type ModalMode = "select" | "new";
 
 export default function PlanPage() {
   const router = useRouter();
+  const userId = useCommanderId();
   const [selectedDay, setSelectedDay] = useState<number>(
     () => (new Date().getDay() + 6) % 7,
   );
@@ -53,19 +49,16 @@ export default function PlanPage() {
   const isSubmitting = useRef(false);
 
   useEffect(() => {
-    const cookieMatch = document.cookie.match(/kachalka\.userId=(\d+)/);
-    if (!cookieMatch) {
+    if (userId === null) {
       router.push("/");
     }
-  }, [router]);
+  }, [router, userId]);
 
   const { start, end } = useLoading()
   const loadData = useCallback(async () => {
     start('plan')
     setLoading(true)
-    const cookieMatch = document.cookie.match(/kachalka\.userId=(\d+)/)
-    const userId = cookieMatch ? parseInt(cookieMatch[1], 10) : 0
-    if (!userId) {
+    if (userId === null) {
       setLoading(false);
       return false;
     }
@@ -93,7 +86,7 @@ export default function PlanPage() {
     setLoading(false)
     end('plan')
     return true
-  }, [start, end])
+  }, [start, end, userId])
 
   useEffect(() => {
     loadData();
@@ -117,8 +110,7 @@ export default function PlanPage() {
     if (isSubmitting.current) return;
     if (selectedExerciseId === null) return;
 
-    const userId = getUserId();
-    if (!userId) return;
+    if (userId === null) return;
 
     isSubmitting.current = true;
     const result = await assignExerciseAction(
@@ -152,8 +144,7 @@ export default function PlanPage() {
     if (isSubmitting.current) return;
     setError(null);
 
-    const userId = getUserId();
-    if (!userId) return;
+    if (userId === null) return;
 
     isSubmitting.current = true;
     setCreatingExercise(true);
@@ -186,8 +177,7 @@ export default function PlanPage() {
   }
 
   async function handleRemoveExercise(assignmentId: number) {
-    const userId = getUserId();
-    if (!userId) return;
+    if (userId === null) return;
     const result = await removeAssignmentAction(userId, assignmentId);
     if (result.success) {
       await loadData();

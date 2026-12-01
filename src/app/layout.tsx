@@ -4,18 +4,26 @@ import './globals.css'
 export const dynamic = 'force-dynamic'
 import { validateEnv } from '@/config/env'
 import { runMigrations } from '@/db/migrate'
+import { resolveCommander } from '@/features/user/user-server-actions'
+import { isIdentified } from '@/features/user/commander-identity'
 import AppShell from '@/components/app-shell.client'
 import LoadingProviderClient from '@/components/loading-provider.client'
 import LoadingScreen from '@/components/loading-screen'
+import CommanderGuard from '@/components/commander-guard.client'
+import { CommanderProvider } from '@/components/commander-context'
 
 export const metadata = {
   title: 'Kachalka',
   description: 'Track your weightlifting workouts',
 }
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   validateEnv()
   runMigrations()
+
+  const identity = await resolveCommander()
+  const commanderName = isIdentified(identity) ? identity.name : null
+  const commanderId = isIdentified(identity) ? identity.userId : null
 
   return (
     <html lang="en">
@@ -30,10 +38,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body className="bg-background text-on-surface font-body-md">
-        <AppShell>
+        <AppShell commanderName={commanderName}>
           <LoadingProviderClient>
-            <main id="app-main">{children}</main>
-            <LoadingScreen />
+            <CommanderProvider userId={commanderId}>
+              <main id="app-main">
+                <CommanderGuard identity={identity}>{children}</CommanderGuard>
+              </main>
+              <LoadingScreen />
+            </CommanderProvider>
           </LoadingProviderClient>
         </AppShell>
       </body>

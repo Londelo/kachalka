@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useLoading } from '@/components/loading-context'
+import { useCommanderId } from '@/components/commander-context'
 import {
   ResponsiveContainer,
   BarChart,
@@ -57,6 +58,7 @@ function formatVolume(v: number): string {
 }
 
 export default function ProgressPage() {
+  const userId = useCommanderId()
   const [exercises, setExercises] = useState<{ id: number; name: string }[]>([])
   const [selectedExerciseId, setSelectedExerciseId] = useState<number | null>(null)
   const [selectedExerciseName, setSelectedExerciseName] = useState<string>('')
@@ -72,9 +74,7 @@ export default function ProgressPage() {
     start('progress')
     let cancelled = false
     async function loadData() {
-      const cookieMatch = document.cookie.match(/kachalka\.userId=(\d+)/)
-      const userId = cookieMatch ? parseInt(cookieMatch[1], 10) : 0
-      if (!userId) {
+      if (userId === null) {
         if (!cancelled) {
           setLoading(false)
           end('progress')
@@ -112,14 +112,12 @@ export default function ProgressPage() {
       cancelled = true
       end('progress')
     }
-  }, [selectedExerciseId, range, granularity, start, end])
+  }, [selectedExerciseId, range, granularity, start, end, userId])
 
   useEffect(() => {
     let cancelled = false
     async function loadExercises() {
-      const cookieMatch = document.cookie.match(/kachalka\.userId=(\d+)/)
-      const userId = cookieMatch ? parseInt(cookieMatch[1], 10) : 0
-      if (!userId) return
+      if (userId === null) return
 
       try {
         const result = await getExercisesWithLogsAction(userId)
@@ -134,7 +132,7 @@ export default function ProgressPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [userId])
 
   function handleExerciseChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const val = e.target.value
