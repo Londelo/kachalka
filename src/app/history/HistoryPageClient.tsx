@@ -259,17 +259,16 @@ export default function HistoryPageClient() {
                   role="row"
                   data-id={`history-modal-set-row-${idx}`}
                 >
-                  {/* Set number */}
                   <div
                     className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
                     role="cell"
+                    data-id={`history-modal-set-count-${idx}`}
                   >
                     <span className="font-label-mono text-label-mono text-secondary">SET:</span>
                     <span className="font-body-md text-body-md text-on-surface">
-                      {String(idx + 1).padStart(2, '0')}
+                      {getSetCount(set)}
                     </span>
                   </div>
-                  {/* Weight */}
                   <div
                     className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
                     role="cell"
@@ -279,7 +278,6 @@ export default function HistoryPageClient() {
                       {set.weight}
                     </span>
                   </div>
-                  {/* Reps */}
                   <div
                     className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
                     role="cell"
@@ -287,16 +285,6 @@ export default function HistoryPageClient() {
                     <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
                     <span className="font-body-md text-body-md text-on-surface">
                       {set.reps}
-                    </span>
-                  </div>
-                  <div
-                    className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                    role="cell"
-                    data-id={`history-modal-set-count-${idx}`}
-                  >
-                    <span className="font-label-mono text-label-mono text-secondary">COUNT:</span>
-                    <span className="font-body-md text-body-md text-on-surface">
-                      {getSetCount(set)}
                     </span>
                   </div>
                 </div>
