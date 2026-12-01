@@ -9,9 +9,10 @@ import { createBlankSetDraft, generateId, toWorkoutSet } from '@/app/today/set-d
 import type { IncompleteField } from '@/app/today/saveable-sets'
 import { selectSaveableDrafts, describeIncompleteDraftFields } from '@/app/today/saveable-sets'
 import { parseSetField } from '@/app/today/set-field'
-import { collapseSetDrafts } from '@/app/today/collapse-drafts'
 import { createSaveScheduler } from '@/app/today/save-scheduler'
 import { jsDayToAppIndex, getTodayLocalDate } from '@/shared/utils/date'
+import type { WorkoutSet } from '@/features/workout/types'
+import { getSetCount } from '@/features/workout/workout-entity'
 
 type ExerciseItem = {
   exerciseId: number
@@ -54,6 +55,22 @@ function describeIncompleteDraft(incomplete: IncompleteField[]): string {
   }
 
   return clauses.join(' ')
+}
+
+function toStoredDraft(line: WorkoutSet): SetDraft {
+  const count = getSetCount(line)
+
+  return {
+    id: line.id,
+    weight: line.weight,
+    reps: line.reps,
+    count,
+    raw: {
+      weight: String(line.weight),
+      reps: String(line.reps),
+      count: String(count),
+    },
+  }
 }
 
 function getStoredUserId(): number | null {
@@ -480,6 +497,8 @@ export default function TodayPage() {
 
       if (res.log) {
         savedLogIdsRef.current.set(exerciseId, res.log.id)
+        const stored = res.log.sets.map(toStoredDraft)
+        updateSets(exerciseId, () => stored)
       }
 
       clearCardError(exerciseId)
@@ -537,7 +556,7 @@ export default function TodayPage() {
         [field]: parsed.kind === 'value' ? parsed.value : null,
         raw: { ...current.raw, [field]: raw },
       }
-      return collapseSetDrafts(updated)
+      return updated
     })
 
     scheduler.schedule(exerciseId, () => {
