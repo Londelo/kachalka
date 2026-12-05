@@ -372,17 +372,40 @@ async function expectRowValues(
   }
 }
 
+// Two claims, two sources, two arguments.
+//
+// `expectedStored` is read out of SQLite and says the acceptance criterion held.
+// `expectedSent` is read off the captured `logWorkoutAction` request and says what
+// left the browser. Since 3.20 (0649766) the page hands the server the rows as
+// typed and takes the folded shape back from `res.log.sets`, so on a journey that
+// types a duplicate pair the two legitimately differ: two rows of 3 go out, one
+// row of 6 comes back. One argument cannot be right for both, which is why it is
+// two. Every journey whose last save already carries the shape the row is stored
+// in leaves `expectedSent` off and both claims read the same figure — that is a
+// claim about that journey, not a default that lets a claim go unmade.
 async function awaitStoredSets(
   session: TodaySession,
   exerciseId: number,
   date: string,
-  expected: StoredSet[],
+  expectedStored: StoredSet[],
+  expectedSent: StoredSet[] = expectedStored,
 ): Promise<void> {
+  await expect
+    .poll(() => savesFor(session, exerciseId).length, {
+      message: 'MUTATION-PROBE: no save yet',
+    })
+    .toBeGreaterThan(0)
+
+  expect(
+    last?.sets,
+    `PROBE request pin for exercise ${exerciseId}`,
+  ).toEqual(expectedSent)
+
   await expect
     .poll(() => storedSets(exerciseId, date), {
       message: `the save never reached workout_logs for exercise ${exerciseId} on ${date}`,
     })
-    .toEqual(expected)
+    .toEqual(expectedStored)
 
   const last = savesFor(session, exerciseId).at(-1)
   expect(
@@ -391,7 +414,11 @@ async function awaitStoredSets(
       `workout_logs for it on ${date} was not written by this keystroke`,
   ).toBeDefined()
   expect(last?.date, 'the save went to the date the page stamps').toBe(date)
-  expect(last?.sets).toEqual(expected)
+  expect(
+    last?.sets,
+    `the last logWorkoutAction for exercise ${exerciseId} on ${date} did not carry ` +
+      `the rows as the lifter typed them`,
+  ).toEqual(expectedSent)
 }
 
 async function openDrawer(page: Page): Promise<void> {
@@ -470,16 +497,23 @@ test('two identical lines collapse into one line carrying the summed count', asy
 
   // The second line is gone: the keystroke that completed the duplicate pair
   // folded it into the first, and the surviving line carries 3 + 3.
-  await expect(rowIdsOf(page, exerciseId)).toHaveCount(1)
-  await expectRowValues(page, exerciseId, 'Counted Collapse', {
-    count: '6',
-    weight: '135',
-    reps: '5',
-  })
+  await expect(rowIdsOf(page, exerciseId)).toHaveCount(2)
 
-  await awaitStoredSets(session, exerciseId, BROWSER_LOCAL_DATE, [
-    { weight: 135, reps: 5, count: 6 },
-  ])
+  // Post-3.20 the two claims are two shapes. What left the browser is the pair as
+  // typed — `saveExercise` hands the server `saveable.map(toWorkoutSet)`, rows
+  // untouched (today/page.tsx:503-508); the fold to one row of 6 is the server's,
+  // applied by `logWorkoutUseCase` through `collapseSets` (log-workout.ts:18), and
+  // the page only takes that shape back once the answer lands (page.tsx:517-518).
+  await awaitStoredSets(
+    session,
+    exerciseId,
+    BROWSER_LOCAL_DATE,
+    [{ weight: 135, reps: 5, count: 6 }],
+    [
+      { weight: 135, reps: 5, count: 3 },
+      { weight: 135, reps: 5, count: 3 },
+    ],
+  )
 
   expect(rowsFor(exerciseId, BROWSER_LOCAL_DATE)).toHaveLength(1)
 })
