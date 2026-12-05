@@ -15,7 +15,7 @@ export function logWorkoutUseCase(repo: WorkoutRepository) {
 
       sets.forEach((set, index) => validateSet(set, index + 1))
 
-      const collapsed = sets
+      const collapsed = collapseSets(sets)
 
       const existing = repo.findByDateAndExercise(userId, date, exerciseId)
 

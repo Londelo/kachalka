@@ -391,17 +391,6 @@ async function awaitStoredSets(
   expectedSent: StoredSet[] = expectedStored,
 ): Promise<void> {
   await expect
-    .poll(() => savesFor(session, exerciseId).length, {
-      message: 'MUTATION-PROBE: no save yet',
-    })
-    .toBeGreaterThan(0)
-
-  expect(
-    last?.sets,
-    `PROBE request pin for exercise ${exerciseId}`,
-  ).toEqual(expectedSent)
-
-  await expect
     .poll(() => storedSets(exerciseId, date), {
       message: `the save never reached workout_logs for exercise ${exerciseId} on ${date}`,
     })
@@ -497,7 +486,12 @@ test('two identical lines collapse into one line carrying the summed count', asy
 
   // The second line is gone: the keystroke that completed the duplicate pair
   // folded it into the first, and the surviving line carries 3 + 3.
-  await expect(rowIdsOf(page, exerciseId)).toHaveCount(2)
+  await expect(rowIdsOf(page, exerciseId)).toHaveCount(1)
+  await expectRowValues(page, exerciseId, 'Counted Collapse', {
+    count: '6',
+    weight: '135',
+    reps: '5',
+  })
 
   // Post-3.20 the two claims are two shapes. What left the browser is the pair as
   // typed — `saveExercise` hands the server `saveable.map(toWorkoutSet)`, rows
