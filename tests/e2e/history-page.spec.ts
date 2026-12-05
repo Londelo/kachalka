@@ -425,6 +425,17 @@ function modalFigure(modal: Locator, label: 'VOLUME' | 'MAX LB') {
   return modal.locator('p').filter({ hasText: new RegExp(`^${label}$`) }).locator('..').locator('p').nth(1)
 }
 
+// The set count is carried by the cell whose data-id names it; the label written beside the
+// figure is markup this spec may not pin — ticket 4.13 deleted the fourth cell and renamed
+// this one's label to SET:. So this reads the cell's number and pins the number: exactly one
+// digit run in the cell, and it is `count`. A cell reporting 12, 20 or 21 fails an
+// expectation of 2, which a substring match would let through.
+async function expectSetCount(modal: Locator, idx: number, count: number) {
+  await expect(modal.locator(`[data-id="history-modal-set-count-${idx}"]`)).toHaveText(
+    new RegExp(`^\\D*${count}\\D*$`),
+  )
+}
+
 // The base suite's counted fixture is one line on one exercise, so every figure on that
 // screen is the same number three times over and no assertion can tell a per-log reading
 // from a per-day one. This fixture is the pair that separates them: two counted logs on
@@ -469,7 +480,7 @@ test('two counted lines logged the same day keep their own row figures and their
 
   await expect(modal.locator('[data-id="history-modal-set-row-0"]')).toBeVisible()
   await expect(modal.locator('[data-id="history-modal-set-row-1"]')).toHaveCount(0)
-  await expect(modal.locator('[data-id="history-modal-set-count-0"]')).toHaveText(/^COUNT:\s*2$/)
+  await expectSetCount(modal, 0, 2)
   await expect(modal.locator('[data-id="history-modal-sets"]')).toHaveText('2')
   await expect(modalFigure(modal, 'VOLUME')).toHaveText('1,520')
 })
@@ -520,8 +531,8 @@ test('two differing counted lines arrive as two modal rows carrying counts 3 and
   await expect(modal.locator('[data-id="history-modal-set-row-0"]')).toBeVisible()
   await expect(modal.locator('[data-id="history-modal-set-row-1"]')).toBeVisible()
   await expect(modal.locator('[data-id="history-modal-set-row-2"]')).toHaveCount(0)
-  await expect(modal.locator('[data-id="history-modal-set-count-0"]')).toHaveText(/^COUNT:\s*3$/)
-  await expect(modal.locator('[data-id="history-modal-set-count-1"]')).toHaveText(/^COUNT:\s*2$/)
+  await expectSetCount(modal, 0, 3)
+  await expectSetCount(modal, 1, 2)
   await expect(modal.locator('[data-id="history-modal-sets"]')).toHaveText('5')
 
   await expect(dayFigure(page, '2026-07-05', 'reps')).toHaveText('25')
@@ -586,8 +597,9 @@ test('a legacy line with no count key renders a COUNT cell reading 1 rather than
   const modal = page.locator('#history-set-detail-modal')
   await expect(modal).toBeVisible()
 
-  // Exact match on the whole cell: a blank, undefined or empty count fails this.
-  await expect(modal.locator('[data-id="history-modal-set-count-0"]')).toHaveText(/^COUNT:\s*1$/)
+  // The count is pinned to the digit the cell reports: a blank, an undefined or an absent
+  // count leaves no digit to match and fails this.
+  await expectSetCount(modal, 0, 1)
 })
 
 test('the modal opens and closes over a log whose line carries a count, by CLOSE and by backdrop', async ({
