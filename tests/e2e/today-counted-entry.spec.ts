@@ -372,17 +372,30 @@ async function expectRowValues(
   }
 }
 
+// Two claims, two values, one helper.
+//
+// `expectedStored` is what the row in workout_logs must hold; `expectedSent` is what
+// the last logWorkoutAction must have carried out of the browser. Since 0649766 the
+// Today page hands the server the rows exactly as typed and takes the folded shape
+// back from res.log.sets, so the two legitimately differ wherever typing produces
+// rows the server will collapse — a duplicate pair is sent as two rows and stored as
+// one carrying the sum. Everywhere else they are the same value, and the default
+// keeps those call sites asserting exactly what they asserted before the split.
+//
+// They stay two separate assertions on purpose: a journey that regressed in only one
+// of them must fail on only one of them.
 async function awaitStoredSets(
   session: TodaySession,
   exerciseId: number,
   date: string,
-  expected: StoredSet[],
+  expectedStored: StoredSet[],
+  expectedSent: StoredSet[] = expectedStored,
 ): Promise<void> {
   await expect
     .poll(() => storedSets(exerciseId, date), {
       message: `the save never reached workout_logs for exercise ${exerciseId} on ${date}`,
     })
-    .toEqual(expected)
+    .toEqual(expectedStored)
 
   const last = savesFor(session, exerciseId).at(-1)
   expect(
@@ -391,7 +404,11 @@ async function awaitStoredSets(
       `workout_logs for it on ${date} was not written by this keystroke`,
   ).toBeDefined()
   expect(last?.date, 'the save went to the date the page stamps').toBe(date)
-  expect(last?.sets).toEqual(expected)
+  expect(
+    last?.sets,
+    `the last logWorkoutAction sent for exercise ${exerciseId} on ${date} did not ` +
+      `carry the rows the page was asked to save`,
+  ).toEqual(expectedSent)
 }
 
 async function openDrawer(page: Page): Promise<void> {
@@ -477,9 +494,21 @@ test('two identical lines collapse into one line carrying the summed count', asy
     reps: '5',
   })
 
-  await awaitStoredSets(session, exerciseId, BROWSER_LOCAL_DATE, [
-    { weight: 135, reps: 5, count: 6 },
-  ])
+  // The two claims this journey makes are not the same claim. What left the browser
+  // is the pair as typed — two rows of 3 — because since 0649766 the page folds
+  // nothing on the way out; what lands in workout_logs is the server's fold — one
+  // row of 6. Pinning one value against both would pin the page to a shape it
+  // deliberately stopped producing.
+  await awaitStoredSets(
+    session,
+    exerciseId,
+    BROWSER_LOCAL_DATE,
+    [{ weight: 135, reps: 5, count: 6 }],
+    [
+      { weight: 135, reps: 5, count: 3 },
+      { weight: 135, reps: 5, count: 3 },
+    ],
+  )
 
   expect(rowsFor(exerciseId, BROWSER_LOCAL_DATE)).toHaveLength(1)
 })
