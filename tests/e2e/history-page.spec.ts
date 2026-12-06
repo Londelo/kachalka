@@ -402,7 +402,7 @@ test('one line of three sets reads three sets, fifteen reps and 2,025 volume acr
 })
 
 // ──────────────────────────────────────────────
-// Counted sets through the tallies and the COUNT cell
+// Counted sets through the tallies and the modal set-count cell
 // ──────────────────────────────────────────────
 
 function dayFigure(page: Page, date: string, figure: 'volume' | 'sets' | 'reps') {
@@ -423,6 +423,18 @@ function rowMaxLb(row: Locator) {
 
 function modalFigure(modal: Locator, label: 'VOLUME' | 'MAX LB') {
   return modal.locator('p').filter({ hasText: new RegExp(`^${label}$`) }).locator('..').locator('p').nth(1)
+}
+
+// The set-count cell holds its label span and its figure span in one text content, so the
+// figure is whatever survives once the leading label is excluded. Anchoring the match on
+// "no digit before the figure" pins the figure itself: a cell reporting 12, 20 or 21 fails an
+// expectation of 2, which a bare contains-the-numeral check would let through. The label word
+// stays out of the match — ticket 4.13 deleted the fourth count cell and pinned the count to
+// the SET cell, so which label the cell wears is not this assertion's promise.
+function expectModalSetCount(modal: Locator, idx: number, figure: string) {
+  return expect(
+    modal.locator(`[data-id="history-modal-set-count-${idx}"]`),
+  ).toHaveText(new RegExp(`^[^\\d]*${figure}$`))
 }
 
 // The base suite's counted fixture is one line on one exercise, so every figure on that
@@ -469,7 +481,7 @@ test('two counted lines logged the same day keep their own row figures and their
 
   await expect(modal.locator('[data-id="history-modal-set-row-0"]')).toBeVisible()
   await expect(modal.locator('[data-id="history-modal-set-row-1"]')).toHaveCount(0)
-  await expect(modal.locator('[data-id="history-modal-set-count-0"]')).toHaveText(/^COUNT:\s*2$/)
+  await expectModalSetCount(modal, 0, '2')
   await expect(modal.locator('[data-id="history-modal-sets"]')).toHaveText('2')
   await expect(modalFigure(modal, 'VOLUME')).toHaveText('1,520')
 })
@@ -520,8 +532,8 @@ test('two differing counted lines arrive as two modal rows carrying counts 3 and
   await expect(modal.locator('[data-id="history-modal-set-row-0"]')).toBeVisible()
   await expect(modal.locator('[data-id="history-modal-set-row-1"]')).toBeVisible()
   await expect(modal.locator('[data-id="history-modal-set-row-2"]')).toHaveCount(0)
-  await expect(modal.locator('[data-id="history-modal-set-count-0"]')).toHaveText(/^COUNT:\s*3$/)
-  await expect(modal.locator('[data-id="history-modal-set-count-1"]')).toHaveText(/^COUNT:\s*2$/)
+  await expectModalSetCount(modal, 0, '3')
+  await expectModalSetCount(modal, 1, '2')
   await expect(modal.locator('[data-id="history-modal-sets"]')).toHaveText('5')
 
   await expect(dayFigure(page, '2026-07-05', 'reps')).toHaveText('25')
@@ -573,7 +585,7 @@ test('the same effort stored as five legacy lines reports the same 200 lb intens
   await expect(modalFigure(modal, 'MAX LB')).toHaveText('200')
 })
 
-test('a legacy line with no count key renders a COUNT cell reading 1 rather than blank', async ({ page }) => {
+test('a legacy line with no count key renders its set cell reading 1 rather than blank', async ({ page }) => {
   const [exerciseId] = createExercises(['Pull-Up'])
   assignExercise(exerciseId, 0)
   createWorkoutLog(exerciseId, '2026-07-08', [{ reps: 8, weight: 60 }])
@@ -586,8 +598,9 @@ test('a legacy line with no count key renders a COUNT cell reading 1 rather than
   const modal = page.locator('#history-set-detail-modal')
   await expect(modal).toBeVisible()
 
-  // Exact match on the whole cell: a blank, undefined or empty count fails this.
-  await expect(modal.locator('[data-id="history-modal-set-count-0"]')).toHaveText(/^COUNT:\s*1$/)
+  // A blank cell, an undefined figure and an empty count all fail this: none leaves the
+  // cell's text ending in the digit 1.
+  await expectModalSetCount(modal, 0, '1')
 })
 
 test('the modal opens and closes over a log whose line carries a count, by CLOSE and by backdrop', async ({
