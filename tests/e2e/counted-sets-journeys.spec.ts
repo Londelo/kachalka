@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Request, Response } from '@playwright/test'
 
-import { jsDayToAppIndex } from '@/shared/utils/date'
+import { jsDayToAppIndex, getTodayLocalDate } from '@/shared/utils/date'
 
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
 import { getE2eBaseUrl } from './e2e-config'
@@ -51,9 +51,14 @@ const TODAY_INDEX = appDayIndexInZone(MACHINE_ZONE)
 // One calendar day drives every claim below: the day the page stamps a save, the
 // day the pre-fill reads back on, the day seeded rows are written on, and the day
 // section War Logs must open. It is spelled here off Intl rather than off the
-// app's own formatter, so a page that stamps the wrong clock is accused rather than
-// agreed with. This file used to compare the two at module scope and throw, which
-// took every journey below off the run instead of letting the wrong clock fail one.
+// app's own formatter so the agreement is an assertion and not a tautology.
+if (getTodayLocalDate() !== TODAY) {
+  throw new Error(
+    `The app's getTodayLocalDate() (${getTodayLocalDate()}) disagrees with this ` +
+      `machine's local calendar day (${TODAY}) in ${MACHINE_ZONE}; every journey ` +
+      `below would be asserting a date no screen can show.`,
+  )
+}
 
 function parseStoredSets(raw: unknown): StoredSet[] {
   let value = raw
