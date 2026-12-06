@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test'
 
-import { jsDayToAppIndex } from '@/shared/utils/date'
-
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
+import { appDayIndexInZone, dateInZone } from './e2e-clock.helpers'
 import { getE2eBaseUrl } from './e2e-config'
 import { loginAsBruno } from './helpers'
 
@@ -23,39 +22,13 @@ ensureSchema(db, process.cwd())
 // the exact "Received: null" the tier filed as a cold-start flake. It is not a
 // flake: it is deterministic inside that window and impossible outside it.
 //
-// The calendar day is read straight off Intl rather than by importing the app's own
-// formatter, so this spec can accuse the page of stamping the wrong clock without
-// being judged by that clock.
+// MACHINE_ZONE is passed to both clock helpers explicitly rather than left to a
+// default: it is the zone this spec has no timezoneId for, and the day it seeds the
+// routine on has to agree with the day the page stamps.
 const MACHINE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-
-function dateInZone(timeZone: string, instant: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(instant)
-
-  const read = (kind: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((part) => part.type === kind)?.value ?? ''
-
-  const year = read('year')
-  const month = read('month')
-  const day = read('day')
-  if (year.length !== 4 || month.length !== 2 || day.length !== 2) {
-    throw new Error(`Intl gave a malformed calendar day for ${timeZone}: ${year}-${month}-${day}`)
-  }
-
-  return `${year}-${month}-${day}`
-}
 
 function todayBrowserLocalDate(): string {
   return dateInZone(MACHINE_ZONE)
-}
-
-function appDayIndex(): number {
-  const [year, month, day] = todayBrowserLocalDate().split('-').map(Number)
-  return jsDayToAppIndex(new Date(Date.UTC(year, month - 1, day)).getUTCDay())
 }
 
 function seedExerciseScheduledToday(name: string): number {
@@ -64,7 +37,7 @@ function seedExerciseScheduledToday(name: string): number {
   )
   db.prepare(
     'INSERT INTO user_routines (user_id, exercise_id, day_of_week) VALUES (1, ?, ?)',
-  ).run(exerciseId, appDayIndex())
+  ).run(exerciseId, appDayIndexInZone(MACHINE_ZONE))
   return exerciseId
 }
 

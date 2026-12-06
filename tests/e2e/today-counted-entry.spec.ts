@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
 import type { Page, Request, Response, Route } from '@playwright/test'
 
-import { jsDayToAppIndex, getTodayLocalDate } from '@/shared/utils/date'
+import { getTodayLocalDate } from '@/shared/utils/date'
 
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
+import { appDayIndexInZone, dateInZone } from './e2e-clock.helpers'
 import { getE2eBaseUrl } from './e2e-config'
 import { loginAsBruno } from './helpers'
 
@@ -25,35 +26,9 @@ interface StoredSet {
 // (today/page.tsx:411 getTodayLocalDate()), while the pre-fill reads back on the
 // SERVER's local calendar day (workout-server-actions.ts:78) and the rest of the
 // suite has historically asserted the UTC day. Three clocks, and only the first
-// one is what a save writes. `dateInZone` therefore reads a calendar day straight
-// off Intl rather than importing the app's own formatter, so a case below can
+// one is what a save writes. The calendar day therefore comes from `dateInZone` in
+// ./e2e-clock.helpers rather than from the app's own formatter, so a case below can
 // accuse the page of stamping the wrong clock without being judged by that clock.
-
-function dateInZone(timeZone: string, instant: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(instant)
-
-  const read = (kind: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((part) => part.type === kind)?.value ?? ''
-
-  const year = read('year')
-  const month = read('month')
-  const day = read('day')
-  if (year.length !== 4 || month.length !== 2 || day.length !== 2) {
-    throw new Error(`Intl gave a malformed calendar day for ${timeZone}: ${year}-${month}-${day}`)
-  }
-
-  return `${year}-${month}-${day}`
-}
-
-function appDayIndexInZone(timeZone: string, instant: Date = new Date()): number {
-  const [year, month, day] = dateInZone(timeZone, instant).split('-').map(Number)
-  return jsDayToAppIndex(new Date(Date.UTC(year, month - 1, day)).getUTCDay())
-}
 
 const MACHINE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 const MACHINE_LOCAL_DATE = dateInZone(MACHINE_ZONE)
