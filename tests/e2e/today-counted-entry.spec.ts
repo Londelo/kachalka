@@ -1080,18 +1080,23 @@ test('three identical lines stay on the card while the save they armed is still 
     // and waiting for `SAVING...` to clear is waiting for the very save this
     // journey is holding back. SET, LB, REPS, so the keystroke that makes the line
     // collapsible is the last one and no fold rewrite lands on a field mid-burst.
+    //
+    // The count is re-asserted after every single keystroke, not once at the end.
+    // The two pre-filled lines are collapsible before a finger touches anything, so
+    // the fold this journey exists to catch answers to the first keystroke of the
+    // third line, not the last: it takes the pair down to one line of 3 + 3 while
+    // the half-typed line is still blank. Asserting only after the burst would then
+    // spend its time on the next `fill`, which is auto-waiting for a row index that
+    // no longer exists, and the fold would arrive as a test timeout instead of a
+    // row count.
     for (const field of ['count', 'weight', 'reps'] as const) {
       await inputOf(page, exerciseId, 'Counted Held Save', field, 2).fill(identical[field])
+      await expect(rowIdsOf(page, exerciseId), `${field} removed a line`).toHaveCount(3)
     }
 
-    // The reps keystroke is the one that made three rows describe the same work,
-    // and so the one the keystroke fold used to answer to by leaving one line
-    // carrying 3 + 3 + 3. Nothing has reached the server, so a fold here can only
-    // be the page's own.
-    await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
-    for (const index of [0, 1, 2]) {
-      await expectRowValues(page, exerciseId, 'Counted Held Save', identical, index)
-    }
+    await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 0)
+    await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 1)
+    await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 2)
 
     await expect
       .poll(() => saves.held.length, {
