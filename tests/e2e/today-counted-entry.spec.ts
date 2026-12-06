@@ -60,11 +60,15 @@ const UTC_DATE = dateInZone('UTC')
 const MACHINE_LOCAL_DATE = dateInZone(MACHINE_ZONE)
 const BROWSER_LOCAL_DATE = MACHINE_LOCAL_DATE
 
-// Journey 7 only means something when the browser's local day is NOT the UTC day
-// and NOT the server's local day either — otherwise a UTC-stamping or
-// server-clock-stamping page would store the very same string and pass. Zones are
-// scanned rather than named so the case picks its own witness at run time; see the
-// case itself for how to force the interesting hour on a machine that needs one.
+// Journey 7 only means something when the browser's local day is NOT the UTC day —
+// otherwise a page that stamps UTC would store the very same string and pass. That
+// one is required. Disagreeing with the server's local day too is a bonus: it would
+// additionally expose a page that stamps the server's clock. It is not always
+// available — at a UTC-5 offset the two days coincide from 00:00 to 19:00 local, and
+// from 19:00 to 23:59 every candidate zone that leaves the UTC day lands exactly on
+// the server day, so no zone separates all three. Requiring both therefore used to
+// abort collection for the entire suite for five hours of every day. Zones are
+// scanned rather than named so the case picks the strongest witness the hour allows.
 const DIVERGENT_ZONES = [
   'Etc/GMT+12',
   'Etc/GMT-14',
@@ -78,20 +82,17 @@ const DIVERGENT_ZONES = [
 
 function pickDivergentZone(): string {
   const now = new Date()
-  const zone = DIVERGENT_ZONES.find((candidate) => {
-    const local = dateInZone(candidate, now)
-    return local !== UTC_DATE && local !== MACHINE_LOCAL_DATE
-  })
+  const daysApart = (candidate: string): boolean => dateInZone(candidate, now) !== UTC_DATE
 
-  if (zone === undefined) {
-    throw new Error(
-      `No candidate zone disagrees with both the UTC day (${UTC_DATE}) and the ` +
-        `server day (${MACHINE_LOCAL_DATE}) right now — the local-day journey has ` +
-        `no witness at this hour and would pass vacuously.`,
-    )
-  }
-
-  return zone
+  return (
+    DIVERGENT_ZONES.find(
+      (candidate) => daysApart(candidate) && dateInZone(candidate, now) !== MACHINE_LOCAL_DATE,
+    ) ??
+    DIVERGENT_ZONES.find(daysApart) ??
+    // The case asserts this same condition itself, so reaching it means the journey
+    // would prove nothing and says so instead of passing.
+    DIVERGENT_ZONES[0]
+  )
 }
 
 const DIVERGENT_ZONE = pickDivergentZone()
@@ -679,21 +680,21 @@ test('two cards typed inside one debounce window each write their own row', asyn
 test.describe('the save lands on the local day', () => {
   test.use({ timezoneId: DIVERGENT_ZONE })
 
-  // This case only carries weight while three calendar days are in play at once:
-  // the browser's (DIVERGENT_ZONE), the server's, and UTC's. pickDivergentZone()
-  // picks a zone for which that is true at run time, so on a machine whose local
-  // hour already separates them the case is meaningful as written. To force the
-  // interesting hour on one that does not, run the suite near local midnight —
-  // e.g. `TZ=Asia/Tokyo npm run test:e2e` at 23:30 UTC, or hold the clock with
-  // `faketime '2026-11-28 23:30:00' npm run test:e2e` — and the routine seed
-  // below follows the emulated zone's weekday automatically.
+  // pickDivergentZone() gives the browser a day of its own whenever the hour allows
+  // one that also separates it from the server day. To force the three-day hour on a
+  // machine that cannot supply it, run near local midnight in an emulated zone —
+  // `TZ=Asia/Tokyo npm run test:e2e` at 23:30 UTC — and the routine seed below
+  // follows the emulated zone's weekday automatically.
   test('a set typed in a zone whose local day is not the UTC day is stored on that local day', async ({
     page,
   }) => {
     expect(
-      DIVERGENT_LOCAL_DATE !== UTC_DATE && DIVERGENT_LOCAL_DATE !== MACHINE_LOCAL_DATE,
-      'the chosen zone must disagree with both the UTC day and the server day',
-    ).toBe(true)
+      DIVERGENT_LOCAL_DATE,
+      `the chosen zone (${DIVERGENT_ZONE}) shares the UTC day (${UTC_DATE}), so a page that ` +
+        `stamps UTC would store the very same string and this case would prove nothing`,
+    ).not.toBe(UTC_DATE)
+
+    const serverDayIsADistinctWitness = MACHINE_LOCAL_DATE !== DIVERGENT_LOCAL_DATE
 
     const exerciseId = seedExerciseScheduledInZone('Counted Local Day', DIVERGENT_DAY_INDEX)
 
@@ -714,10 +715,12 @@ test.describe('the save lands on the local day', () => {
       rowsFor(exerciseId, UTC_DATE),
       'a row on the UTC day means the page stamped the wrong clock',
     ).toHaveLength(0)
-    expect(
-      rowsFor(exerciseId, MACHINE_LOCAL_DATE),
-      'a row on the server day means the page stamped the server clock, not the browser',
-    ).toHaveLength(0)
+    if (serverDayIsADistinctWitness) {
+      expect(
+        rowsFor(exerciseId, MACHINE_LOCAL_DATE),
+        'a row on the server day means the page stamped the server clock, not the browser',
+      ).toHaveLength(0)
+    }
   })
 })
 
