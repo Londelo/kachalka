@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import type { Page, Request, Response } from '@playwright/test'
+import type { Page, Request, Response, Route } from '@playwright/test'
 
 import { jsDayToAppIndex, getTodayLocalDate } from '@/shared/utils/date'
 
@@ -485,8 +485,12 @@ test('two identical lines collapse into one line carrying the summed count', asy
     1,
   )
 
-  // The second line is gone: the keystroke that completed the duplicate pair
-  // folded it into the first, and the surviving line carries 3 + 3.
+  // This is the write-back, not the keystroke. The save the second line armed has
+  // answered, and `updateSets(exerciseId, () => stored)` (today/page.tsx:518) has
+  // replaced the two rows as typed with the server's folded answer — one line
+  // carrying 3 + 3. Nothing folded on the way out (the pair left the browser as two
+  // rows of 3, pinned below), and no row disappears before that answer arrives,
+  // which is the held-save journey at the foot of this file.
   await expect(rowIdsOf(page, exerciseId)).toHaveCount(1)
   await expectRowValues(page, exerciseId, 'Counted Collapse', {
     count: '6',
@@ -981,4 +985,156 @@ test('emptying every line off a card deletes that day\'s row, and it stays gone 
     'a row came back for the emptied card once the page re-read the day, so the ' +
       'delete only moved the row out of view instead of off the day',
   ).toHaveLength(0)
+})
+
+// ── the save that has not answered yet ────────────────────────────────────────
+//
+// Every journey above lets its save answer, and the answer is what folds: since
+// 0649766 the page keeps the rows exactly as typed and only takes the collapsed
+// shape back from `res.log.sets` (today/page.tsx:517). So a journey that asks
+// whether a row survived the keystroke has to make that answer unable to arrive —
+// left to itself, Playwright's auto-wait races the round trip and the assertion
+// reports whichever side won.
+//
+// `page.route` is the only door that does this from the test side. A matched request
+// whose route is never settled reaches neither the server nor the page: the
+// write-back at :518 has nothing to write back, and the only thing left that could
+// remove a row is a fold inside `handleFieldChange` itself — which is the behaviour
+// 0649766 removed and the one this journey exists to catch if it comes back.
+// Everything that is not this exercise's save is handed straight back with
+// `continue()`, the pre-fill included, since it POSTs to the same URL.
+
+const TODAY_PATHS = new Set(['/today', '/today/'])
+
+interface HeldSave {
+  route: Route
+  sent: SentSave
+}
+
+async function holdSavesFor(
+  page: Page,
+  exerciseId: number,
+): Promise<{ held: HeldSave[]; release(): Promise<void> }> {
+  const origin = new URL(BASE_URL).origin
+  const matcher = (url: URL) => url.origin === origin && TODAY_PATHS.has(url.pathname)
+  const held: HeldSave[] = []
+
+  const handler = (route: Route) => {
+    const sent = saveOf(route.request())
+    if (sent === null || sent.exerciseId !== exerciseId) {
+      void route.continue().catch(() => undefined)
+      return
+    }
+
+    held.push({ route, sent })
+  }
+
+  await page.route(matcher, handler)
+
+  return {
+    held,
+    async release() {
+      await page.unroute(matcher, handler)
+      await Promise.all(
+        held.map((entry) => entry.route.abort().catch(() => undefined)),
+      )
+    },
+  }
+}
+
+test('three identical lines stay on the card while the save they armed is still in flight', async ({
+  page,
+}) => {
+  // One whole debounce window is spent waiting for the held save to go out, on top
+  // of the mount pre-fill. The suite default is one window's floor.
+  test.setTimeout(60_000)
+
+  const exerciseId = seedExerciseScheduledToday('Counted Held Save')
+  // The pair arrives from the pre-fill, because that is the only way two rows
+  // describing the same work can be on screen at the same moment: type the second
+  // one and the save it arms folds them before a third could ever be added.
+  seedSavedSet(exerciseId, MACHINE_LOCAL_DATE, [
+    { id: 'held-save-line-one', weight: 100, reps: 5, count: 3 },
+    { id: 'held-save-line-two', weight: 100, reps: 5, count: 3 },
+  ])
+
+  const session = await signInAsBruno(page)
+
+  await expect(cardOf(page, exerciseId)).toBeVisible()
+  await awaitMountPrefill(session)
+  await awaitQuietCard(session, exerciseId, 2)
+
+  const identical: RowValues = { count: '3', weight: '100', reps: '5' }
+  await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 0)
+  await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 1)
+
+  // Installed before the add click: that click arms a save of its own, and had it
+  // answered the pair would have folded while the third line was still blank.
+  const saves = await holdSavesFor(page, exerciseId)
+
+  try {
+    await addButtonOf(page, exerciseId).click()
+    await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
+
+    // Typed by hand rather than through `typeSet`, which ends in `awaitQuietCard` —
+    // and waiting for `SAVING...` to clear is waiting for the very save this
+    // journey is holding back. SET, LB, REPS, so the keystroke that makes the line
+    // collapsible is the last one and no fold rewrite lands on a field mid-burst.
+    for (const field of ['count', 'weight', 'reps'] as const) {
+      await inputOf(page, exerciseId, 'Counted Held Save', field, 2).fill(identical[field])
+    }
+
+    // The reps keystroke is the one that made three rows describe the same work,
+    // and so the one the keystroke fold used to answer to by leaving one line
+    // carrying 3 + 3 + 3. Nothing has reached the server, so a fold here can only
+    // be the page's own.
+    await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
+    for (const index of [0, 1, 2]) {
+      await expectRowValues(page, exerciseId, 'Counted Held Save', identical, index)
+    }
+
+    await expect
+      .poll(() => saves.held.length, {
+        message:
+          `the third line armed no logWorkoutAction for exercise ${exerciseId} inside one ` +
+          `debounce window, so nothing was ever in flight and the rows below prove only ` +
+          `that no save was attempted`,
+        timeout: 9_000,
+      })
+      .toBeGreaterThan(0)
+
+    // The card still says it is saving: the request left and has not come back,
+    // which is what separates this from a journey that merely typed quickly.
+    await expect(cardOf(page, exerciseId).getByText('SAVING...', { exact: true })).toBeVisible()
+
+    expect(
+      saves.held.at(-1)?.sent.sets,
+      'the rows that left the browser are not the rows on the card, so something folded ' +
+        'them on the way out',
+    ).toEqual([
+      { weight: 100, reps: 5, count: 3 },
+      { weight: 100, reps: 5, count: 3 },
+      { weight: 100, reps: 5, count: 3 },
+    ])
+
+    // Still three, now that the save is demonstrably on the wire and unanswered.
+    await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
+    for (const index of [0, 1, 2]) {
+      await expectRowValues(page, exerciseId, 'Counted Held Save', identical, index)
+    }
+
+    // And the day still holds the pair the pre-fill handed over. The fold belongs to
+    // the server, and the server never saw this request — so the write-back that
+    // would have replaced these three rows was never free to run.
+    expect(
+      storedSets(exerciseId, BROWSER_LOCAL_DATE),
+      'the withheld save reached workout_logs, so the folded write-back was free to run ' +
+        'and the three rows above were never held against an answer',
+    ).toEqual([
+      { weight: 100, reps: 5, count: 3 },
+      { weight: 100, reps: 5, count: 3 },
+    ])
+  } finally {
+    await saves.release()
+  }
 })
