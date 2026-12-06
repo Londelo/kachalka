@@ -275,8 +275,7 @@ test('modal shows exercise summary (volume, sets, max)', async ({ page }) => {
   const setsBlock = modal.locator('p').filter({ hasText: 'SETS' }).locator('..')
   await expect(setsBlock.locator('p').nth(1)).toHaveText('3')
   // Max LB = 275
-  const maxBlock = modal.locator('p').filter({ hasText: 'MAX LB' }).locator('..')
-  await expect(maxBlock.locator('p').nth(1)).toHaveText('275')
+  await expect(modalMaxLb(modal)).toHaveText('275')
 })
 
 test('modal closes via backdrop click and CLOSE button', async ({ page }) => {
@@ -396,7 +395,7 @@ test('one line of three sets reads three sets, fifteen reps and 2,025 volume acr
   await expect(modal).toBeVisible()
   await expect(modal.locator('p').filter({ hasText: /^VOLUME$/ }).locator('..').locator('p').nth(1)).toHaveText('2,025')
   await expect(modal.locator('p').filter({ hasText: /^SETS$/ }).locator('..').locator('p').nth(1)).toHaveText('3')
-  await expect(modal.locator('p').filter({ hasText: /^MAX LB$/ }).locator('..').locator('p').nth(1)).toHaveText('135')
+  await expect(modalMaxLb(modal)).toHaveText('135')
   await expect(modal.getByText('SET:')).toHaveCount(1)
   await expect(modal.getByText('REPS:')).toHaveCount(1)
 })
@@ -413,16 +412,19 @@ function exerciseRow(page: Page, name: string) {
   return page.locator('[id^="history-exercise-btn-"]').filter({ hasText: name })
 }
 
-function rowFigure(row: Locator, figure: 'sets' | 'reps') {
+function rowFigure(row: Locator, figure: 'sets' | 'reps' | 'max-weight') {
   return row.locator(`[data-id^="history-exercise-${figure}-"]`)
 }
 
-function rowMaxLb(row: Locator) {
-  return row.locator('p').filter({ hasText: /^MAX LB$/ }).locator('..').locator('p').first()
+// VOLUME keeps its positional read: the modal's VOLUME <p> carries no data-id
+// (src/app/history/HistoryPageClient.tsx:297) and this tier may not add one. MAX LB does have
+// one, at :314, so it reads through that instead.
+function modalFigure(modal: Locator, label: 'VOLUME') {
+  return modal.locator('p').filter({ hasText: new RegExp(`^${label}$`) }).locator('..').locator('p').nth(1)
 }
 
-function modalFigure(modal: Locator, label: 'VOLUME' | 'MAX LB') {
-  return modal.locator('p').filter({ hasText: new RegExp(`^${label}$`) }).locator('..').locator('p').nth(1)
+function modalMaxLb(modal: Locator) {
+  return modal.locator('[data-id="history-modal-max-lb"]')
 }
 
 // The set-count cell holds its label span and its figure span in one text content, so the
@@ -551,12 +553,12 @@ test('a counted line of five sets at 200 lb reports the same intensity as the si
   await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
 
   const row = exerciseRow(page, 'Overhead Press')
-  await expect(rowMaxLb(row)).toHaveText('200')
+  await expect(rowFigure(row, 'max-weight')).toHaveText('200')
 
   await row.click()
   const modal = page.locator('#history-set-detail-modal')
   await expect(modal).toBeVisible()
-  await expect(modalFigure(modal, 'MAX LB')).toHaveText('200')
+  await expect(modalMaxLb(modal)).toHaveText('200')
 })
 
 test('the same effort stored as five legacy lines reports the same 200 lb intensity as one counted line', async ({
@@ -577,12 +579,12 @@ test('the same effort stored as five legacy lines reports the same 200 lb intens
   await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
 
   const row = exerciseRow(page, 'Overhead Press')
-  await expect(rowMaxLb(row)).toHaveText('200')
+  await expect(rowFigure(row, 'max-weight')).toHaveText('200')
 
   await row.click()
   const modal = page.locator('#history-set-detail-modal')
   await expect(modal).toBeVisible()
-  await expect(modalFigure(modal, 'MAX LB')).toHaveText('200')
+  await expect(modalMaxLb(modal)).toHaveText('200')
 })
 
 test('a legacy line with no count key renders its set cell reading 1 rather than blank', async ({ page }) => {
