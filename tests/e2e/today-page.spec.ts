@@ -134,16 +134,28 @@ test('a typed set is persisted by the debounced save and comes back on the scree
   await repsInput.fill('5')
   await countInput.fill('1')
 
-  await expect
-    .poll(() => loggedSetsToday(exerciseId), {
-      message: () =>
-        `the debounced save never reached workout_logs for exercise ${exerciseId} on ` +
-        `${todayBrowserLocalDate()} (the browser's local day, the clock ` +
-        `src/app/today/page.tsx:506 stamps). Dates present for that exercise: ` +
-        `${JSON.stringify(storedDatesFor(exerciseId))}. A row under a neighbouring ` +
-        `date means the page and this read disagree on the clock, not that the save failed.`,
+  try {
+    await expect
+      .poll(() => loggedSetsToday(exerciseId), {
+        message:
+          `the debounced save never reached workout_logs for exercise ${exerciseId} on ` +
+          `${todayBrowserLocalDate()} — the browser's local day, the clock ` +
+          `src/app/today/page.tsx:506 stamps (the UTC day right now is ` +
+          `${dateInZone('UTC')}). A row under the neighbouring date means the page and ` +
+          `this read disagree on the clock, not that the save failed.`,
+      })
+      .toEqual([{ reps: 5, weight: 135 }])
+  } catch (e) {
+    await testInfo.attach('workout_logs dates stored for this exercise', {
+      body: JSON.stringify(
+        { queried: todayBrowserLocalDate(), stored: storedDatesFor(exerciseId) },
+        null,
+        2,
+      ),
+      contentType: 'application/json',
     })
-    .toEqual([{ reps: 5, weight: 135 }])
+    throw e
+  }
 
   const settledInMs = Date.now() - startedAt
   expect(settledInMs).toBeGreaterThan(0)
