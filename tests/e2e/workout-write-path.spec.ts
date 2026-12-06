@@ -40,9 +40,18 @@ function storedDate(): string {
   return getTodayLocalDate()
 }
 
+// The stored column carries three fields, and `count` is the one this whole
+// feature exists to add. A decoder that keeps two of the three makes every
+// expectation in the file blind to it: the fold's summed count could be deleted
+// from collapseSets and every read-back below would still match. So the count
+// travels all the way into the asserted shape, and no journey below types the
+// single value the absent-count fallback imitates (getSetCount reads a missing
+// count as 1), which is what makes a dropped field observable rather than
+// merely unasserted.
 interface StoredSet {
   weight: number
   reps: number
+  count: number
 }
 
 function parseSets(raw: unknown): StoredSet[] {
@@ -57,7 +66,11 @@ function parseSets(raw: unknown): StoredSet[] {
     )
   }
 
-  return (value as StoredSet[]).map((set) => ({ weight: set.weight, reps: set.reps }))
+  return (value as StoredSet[]).map((set) => ({
+    weight: set.weight,
+    reps: set.reps,
+    count: set.count,
+  }))
 }
 
 function rowsFor(exerciseId: number): { id: number; sets: unknown }[] {
@@ -95,8 +108,14 @@ function cardFor(page: Page, exerciseId: number) {
 
 // A row carries three fields — SET, LB, REPS — and their order is the page's
 // business, not this file's. Each input's accessible name is the only selector
-// that survives the page reordering them, so every field is reached by name.
-// Never reach across cards.
+// that survives the page reordering them, so every field of a one-line card is
+// reached by name. Never reach across cards.
+//
+// The accessible name names the exercise, not the line, so once a card holds
+// two lines the name matches both and stops addressing anything. The fold
+// journey is the one place here that gets there, and it addresses its rows by
+// the draft id the shell keys them with — never by position, because the row a
+// save collapses is the one that moves.
 const weightInputOf = (page: Page, exerciseId: number, name: string) =>
   cardFor(page, exerciseId).getByLabel(`Weight in pounds for ${name}`)
 
@@ -105,6 +124,32 @@ const repsInputOf = (page: Page, exerciseId: number, name: string) =>
 
 const countInputOf = (page: Page, exerciseId: number, name: string) =>
   cardFor(page, exerciseId).getByLabel(`Set count for ${name}`)
+
+function addSetButtonOf(page: Page, exerciseId: number) {
+  return page.locator(`[data-id="add-set-${exerciseId}"]`)
+}
+
+function rowIdsOf(page: Page, exerciseId: number) {
+  return page.locator(`[data-id^="set-count-${exerciseId}-"]`)
+}
+
+function rowDraftIdsInOrderOf(page: Page, exerciseId: number): Promise<string[]> {
+  return rowIdsOf(page, exerciseId).evaluateAll(
+    (elements, prefix) =>
+      elements.map((element) => (element.getAttribute('data-id') ?? '').slice(prefix.length)),
+    `set-count-${exerciseId}-`,
+  )
+}
+
+function fieldOfRow(
+  page: Page,
+  exerciseId: number,
+  field: 'count' | 'weight' | 'reps',
+  draftId: string,
+) {
+  const dataId = { count: 'set-count', weight: 'set-weight', reps: 'set-reps' }[field]
+  return page.locator(`[data-id="${dataId}-${exerciseId}-${draftId}"]`)
+}
 
 function errorOf(page: Page, exerciseId: number) {
   return cardFor(page, exerciseId).locator('p.text-error')
@@ -176,10 +221,18 @@ function saveOf(request: Request): SentSave | null {
     return null
   }
 
+  // The wire carries the lines as typed, before the server folds them, so this
+  // decoder keeps the count too — and keeps it per line, which is the only way
+  // the fold in logWorkoutUseCase can be told apart from a save that never
+  // summed anything.
   return {
     exerciseId,
     date,
-    sets: (sets as StoredSet[]).map((set) => ({ weight: set.weight, reps: set.reps })),
+    sets: (sets as StoredSet[]).map((set) => ({
+      weight: set.weight,
+      reps: set.reps,
+      count: set.count,
+    })),
   }
 }
 
@@ -262,6 +315,7 @@ async function typeFirstSet(
   exerciseName: string,
   weight: number,
   reps: number,
+  count: number,
 ): Promise<void> {
   const { page } = session
 
@@ -277,8 +331,13 @@ async function typeFirstSet(
   // A row is only saveable once every field parses (saveable-sets.ts:16-29), so
   // the count is part of the keystroke, not decoration: leave it blank and the
   // card refuses the line and no request is ever sent.
-  await countInputOf(page, exerciseId, exerciseName).fill('1')
-  await expect(countInputOf(page, exerciseId, exerciseName)).toHaveValue('1')
+  //
+  // Every caller therefore passes a count rather than letting the field fall
+  // back, and no caller passes 1: getSetCount reads an absent count as 1, so a
+  // journey typed at 1 cannot tell the field it typed from the field that was
+  // never stored at all.
+  await countInputOf(page, exerciseId, exerciseName).fill(String(count))
+  await expect(countInputOf(page, exerciseId, exerciseName)).toHaveValue(String(count))
 
   // The weight is re-read after the last keystroke because the failure this file
   // exists to keep honest once looked like a missing row and was in fact a lost
@@ -307,10 +366,16 @@ function savesFor(session: TodaySession, exerciseId: number): SentSave[] {
   return session.saves.filter((save) => save.exerciseId === exerciseId)
 }
 
+// The page hands the server the lines exactly as typed and takes the folded
+// shape back from res.log.sets, so the wire and the column legitimately differ
+// wherever typing produces lines the server collapses. Everywhere else they are
+// the same value, and the default keeps those call sites asserting exactly what
+// they asserted before the two were separated.
 async function awaitStoredSets(
   session: TodaySession,
   exerciseId: number,
   expected: StoredSet[],
+  expectedSent: StoredSet[] = expected,
 ): Promise<void> {
   await expect
     .poll(() => storedSets(exerciseId), {
@@ -329,7 +394,9 @@ async function awaitStoredSets(
       `workout_logs for it on ${storedDate()} was not written by this keystroke`,
   ).toBeDefined()
   expect(last?.date, 'the save went to the date the page stores under').toBe(storedDate())
-  expect(last?.sets).toEqual(expected)
+  expect(last?.sets, 'the lines that went on the wire are not the lines typed').toEqual(
+    expectedSent,
+  )
 }
 
 test.beforeEach(() => {
@@ -347,11 +414,11 @@ test('a typed set reaches the database through the surviving write path as exact
   const session = await signInAsBruno(page)
 
   await expect(cardFor(page, exerciseA)).toBeVisible()
-  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5)
-  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5 }])
+  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5, 2)
+  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5, count: 2 }])
 
   expect(rowsFor(exerciseA)).toHaveLength(1)
-  expect(storedSets(exerciseA)).toEqual([{ weight: 135, reps: 5 }])
+  expect(storedSets(exerciseA)).toEqual([{ weight: 135, reps: 5, count: 2 }])
 })
 
 test('a re-save replaces the row rather than appending a second one', async ({ page }) => {
@@ -360,11 +427,14 @@ test('a re-save replaces the row rather than appending a second one', async ({ p
   const session = await signInAsBruno(page)
 
   await expect(cardFor(page, exerciseA)).toBeVisible()
-  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5)
-  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5 }])
+  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5, 2)
+  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5, count: 2 }])
 
+  // Only the weight is retyped, so the count the update carries is the count the
+  // first save left on the card: the upsert replacing the row must not be the
+  // thing that decides what the surviving line's count reads as.
   await changeWeight(session, exerciseA, 'Write Path Alpha', 185)
-  await awaitStoredSets(session, exerciseA, [{ weight: 185, reps: 5 }])
+  await awaitStoredSets(session, exerciseA, [{ weight: 185, reps: 5, count: 2 }])
 
   // The repository's update() survived the deletion: a second write to the same
   // (user, exercise, date) replaced the row instead of creating another one.
@@ -384,18 +454,69 @@ test('a second exercise writes its own row and leaves the first untouched', asyn
   await expect(cardFor(page, exerciseA)).toBeVisible()
   await expect(cardFor(page, exerciseB)).toBeVisible()
 
-  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5)
-  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5 }])
+  // The two cards are typed different counts on purpose: one card's stored count
+  // coming back as the other card's is the shape of a per-exercise mix-up, and
+  // identical counts on both cards could never show it.
+  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5, 2)
+  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5, count: 2 }])
   const alphaBefore = rawSetsJson(exerciseA)
 
-  await typeFirstSet(session, exerciseB, 'Write Path Beta', 95, 10)
-  await awaitStoredSets(session, exerciseB, [{ weight: 95, reps: 10 }])
+  await typeFirstSet(session, exerciseB, 'Write Path Beta', 95, 10, 3)
+  await awaitStoredSets(session, exerciseB, [{ weight: 95, reps: 10, count: 3 }])
 
   expect(rowsFor(exerciseB)).toHaveLength(1)
-  expect(storedSets(exerciseB)).toEqual([{ weight: 95, reps: 10 }])
+  expect(storedSets(exerciseB)).toEqual([{ weight: 95, reps: 10, count: 3 }])
 
   expect(rawSetsJson(exerciseA)).toBe(alphaBefore)
   expect(rowsFor(exerciseA)).toHaveLength(1)
+})
+
+const TWIN_LINES: Record<'count' | 'weight' | 'reps', string>[] = [
+  { count: '2', weight: '135', reps: '5' },
+  { count: '3', weight: '135', reps: '5' },
+]
+
+test('two lines typed at the same weight and reps are stored as one line whose count is the sum of both', async ({
+  page,
+}) => {
+  const exerciseA = seedExerciseScheduledToday('Write Path Alpha')
+
+  const session = await signInAsBruno(page)
+
+  await expect(cardFor(page, exerciseA)).toBeVisible()
+  await awaitMountPrefill(session)
+  await awaitQuietCard(session, exerciseA, 'Write Path Alpha')
+
+  await addSetButtonOf(page, exerciseA).click()
+  await expect(rowIdsOf(page, exerciseA)).toHaveCount(2)
+
+  // Read while both rows are still blank and therefore unmoved: this is the order
+  // the lifter sees and counts, and the ids are how every field below is reached.
+  const draftIds = await rowDraftIdsInOrderOf(page, exerciseA)
+  expect(draftIds, 'the card holds two lines').toHaveLength(2)
+
+  for (const [index, values] of TWIN_LINES.entries()) {
+    for (const field of ['count', 'weight', 'reps'] as const) {
+      await fieldOfRow(page, exerciseA, field, draftIds[index]).fill(values[field])
+    }
+  }
+
+  // The two pins are deliberately different, and the difference is the claim: the
+  // wire carried the two lines exactly as typed, and the column holds one line
+  // whose count is neither of them. A write path that dropped the count, summed it
+  // wrongly, or never folded at all fails one side or the other.
+  await awaitStoredSets(
+    session,
+    exerciseA,
+    [{ weight: 135, reps: 5, count: 5 }],
+    [
+      { weight: 135, reps: 5, count: 2 },
+      { weight: 135, reps: 5, count: 3 },
+    ],
+  )
+
+  expect(rowsFor(exerciseA)).toHaveLength(1)
+  expect(storedSets(exerciseA)).toEqual([{ weight: 135, reps: 5, count: 5 }])
 })
 
 test('no second write path fired — the row inventory is exactly the exercises written', async ({
@@ -412,17 +533,17 @@ test('no second write path fired — the row inventory is exactly the exercises 
   const session = await signInAsBruno(page)
 
   await expect(cardFor(page, exerciseA)).toBeVisible()
-  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5)
-  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5 }])
+  await typeFirstSet(session, exerciseA, 'Write Path Alpha', 135, 5, 2)
+  await awaitStoredSets(session, exerciseA, [{ weight: 135, reps: 5, count: 2 }])
 
   // The re-save belongs in this case: a resurrected second write path only
   // duplicates on the SECOND write, so an inventory taken after one write per
   // exercise would stay green while the upsert was appending rows.
   await changeWeight(session, exerciseA, 'Write Path Alpha', 185)
-  await awaitStoredSets(session, exerciseA, [{ weight: 185, reps: 5 }])
+  await awaitStoredSets(session, exerciseA, [{ weight: 185, reps: 5, count: 2 }])
 
-  await typeFirstSet(session, exerciseB, 'Write Path Beta', 95, 10)
-  await awaitStoredSets(session, exerciseB, [{ weight: 95, reps: 10 }])
+  await typeFirstSet(session, exerciseB, 'Write Path Beta', 95, 10, 3)
+  await awaitStoredSets(session, exerciseB, [{ weight: 95, reps: 10, count: 3 }])
 
   const inventory = db
     .prepare(
@@ -473,7 +594,7 @@ test('a rejected save surfaces on the card and writes no row', async ({ page }) 
   const session = await signInAsBruno(page)
 
   await expect(cardFor(page, exerciseC)).toBeVisible()
-  await typeFirstSet(session, exerciseC, 'Write Path Rejected', -10, 5)
+  await typeFirstSet(session, exerciseC, 'Write Path Rejected', -10, 5, 2)
 
   await expect(errorOf(page, exerciseC)).toBeVisible()
   await expect(errorOf(page, exerciseC)).not.toHaveText('')
