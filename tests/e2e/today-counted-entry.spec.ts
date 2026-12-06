@@ -56,48 +56,23 @@ function appDayIndexInZone(timeZone: string, instant: Date = new Date()): number
 }
 
 const MACHINE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-const UTC_DATE = dateInZone('UTC')
 const MACHINE_LOCAL_DATE = dateInZone(MACHINE_ZONE)
 const BROWSER_LOCAL_DATE = MACHINE_LOCAL_DATE
 
-// Journey 7 only means something when the browser's local day is NOT the UTC day —
-// otherwise a page that stamps UTC would store the very same string and pass. That
-// one is required. Disagreeing with the server's local day too is a bonus: it would
-// additionally expose a page that stamps the server's clock. It is not always
-// available — at a UTC-5 offset the two days coincide from 00:00 to 19:00 local, and
-// from 19:00 to 23:59 every candidate zone that leaves the UTC day lands exactly on
-// the server day, so no zone separates all three. Requiring both therefore used to
-// abort collection for the entire suite for five hours of every day. Zones are
-// scanned rather than named so the case picks the strongest witness the hour allows.
-const DIVERGENT_ZONES = [
-  'Etc/GMT+12',
-  'Etc/GMT-14',
-  'Etc/GMT+11',
-  'Etc/GMT-13',
-  'Etc/GMT+10',
-  'Etc/GMT-12',
-  'Pacific/Kwajalein',
-  'Etc/GMT-11',
-]
-
-function pickDivergentZone(): string {
-  const now = new Date()
-  const daysApart = (candidate: string): boolean => dateInZone(candidate, now) !== UTC_DATE
-
-  return (
-    DIVERGENT_ZONES.find(
-      (candidate) => daysApart(candidate) && dateInZone(candidate, now) !== MACHINE_LOCAL_DATE,
-    ) ??
-    DIVERGENT_ZONES.find(daysApart) ??
-    // The case asserts this same condition itself, so reaching it means the journey
-    // would prove nothing and says so instead of passing.
-    DIVERGENT_ZONES[0]
-  )
-}
-
-const DIVERGENT_ZONE = pickDivergentZone()
-const DIVERGENT_LOCAL_DATE = dateInZone(DIVERGENT_ZONE)
-const DIVERGENT_DAY_INDEX = appDayIndexInZone(DIVERGENT_ZONE)
+// The local-day journey needs a browser whose calendar day is not the UTC day, so a
+// page that stamps UTC stores a different string from one that stamps the browser's
+// own day. Hunting the clock for a zone that supplies that only exists for part of
+// every day, so the instant is fixed instead: the browser is pinned to
+// LOCAL_DAY_INSTANT in LOCAL_DAY_ZONE, which puts it on 2026-11-26 while UTC and the
+// server are on 2026-11-27. That separation is a property of the constant, so the
+// journey has the same witness at 09:00 as at 03:00 and never has to ask the hour's
+// permission. setFixedTime keeps timers running, so the debounced save still fires in
+// real time; only Date is pinned.
+const LOCAL_DAY_ZONE = 'Etc/GMT+12'
+const LOCAL_DAY_INSTANT = new Date(Date.UTC(2026, 10, 27, 8, 0, 0))
+const LOCAL_DAY = dateInZone(LOCAL_DAY_ZONE, LOCAL_DAY_INSTANT)
+const UTC_DAY_OF_LOCAL_DAY_INSTANT = dateInZone('UTC', LOCAL_DAY_INSTANT)
+const LOCAL_DAY_INDEX = appDayIndexInZone(LOCAL_DAY_ZONE, LOCAL_DAY_INSTANT)
 
 // ── database doors ────────────────────────────────────────────────────────────
 
@@ -678,25 +653,14 @@ test('two cards typed inside one debounce window each write their own row', asyn
 })
 
 test.describe('the save lands on the local day', () => {
-  test.use({ timezoneId: DIVERGENT_ZONE })
+  test.use({ timezoneId: LOCAL_DAY_ZONE })
 
-  // pickDivergentZone() gives the browser a day of its own whenever the hour allows
-  // one that also separates it from the server day. To force the three-day hour on a
-  // machine that cannot supply it, run near local midnight in an emulated zone —
-  // `TZ=Asia/Tokyo npm run test:e2e` at 23:30 UTC — and the routine seed below
-  // follows the emulated zone's weekday automatically.
   test('a set typed in a zone whose local day is not the UTC day is stored on that local day', async ({
     page,
   }) => {
-    expect(
-      DIVERGENT_LOCAL_DATE,
-      `the chosen zone (${DIVERGENT_ZONE}) shares the UTC day (${UTC_DATE}), so a page that ` +
-        `stamps UTC would store the very same string and this case would prove nothing`,
-    ).not.toBe(UTC_DATE)
+    await page.clock.setFixedTime(LOCAL_DAY_INSTANT)
 
-    const serverDayIsADistinctWitness = MACHINE_LOCAL_DATE !== DIVERGENT_LOCAL_DATE
-
-    const exerciseId = seedExerciseScheduledInZone('Counted Local Day', DIVERGENT_DAY_INDEX)
+    const exerciseId = seedExerciseScheduledInZone('Counted Local Day', LOCAL_DAY_INDEX)
 
     const session = await signInAsBruno(page)
 
@@ -706,21 +670,19 @@ test.describe('the save lands on the local day', () => {
       weight: '185',
       reps: '6',
     })
-    await awaitStoredSets(session, exerciseId, DIVERGENT_LOCAL_DATE, [
-      { weight: 185, reps: 6, count: 2 },
-    ])
+    await awaitStoredSets(session, exerciseId, LOCAL_DAY, [{ weight: 185, reps: 6, count: 2 }])
 
-    expect(rowsFor(exerciseId, DIVERGENT_LOCAL_DATE)).toHaveLength(1)
+    expect(rowsFor(exerciseId, LOCAL_DAY)).toHaveLength(1)
     expect(
-      rowsFor(exerciseId, UTC_DATE),
-      'a row on the UTC day means the page stamped the wrong clock',
+      rowsFor(exerciseId, UTC_DAY_OF_LOCAL_DAY_INSTANT),
+      `a row on ${UTC_DAY_OF_LOCAL_DAY_INSTANT} means the page stamped the UTC day of the ` +
+        `instant it was run at rather than the browser's own`,
     ).toHaveLength(0)
-    if (serverDayIsADistinctWitness) {
-      expect(
-        rowsFor(exerciseId, MACHINE_LOCAL_DATE),
-        'a row on the server day means the page stamped the server clock, not the browser',
-      ).toHaveLength(0)
-    }
+    expect(
+      rowsFor(exerciseId, MACHINE_LOCAL_DATE),
+      `a row on ${MACHINE_LOCAL_DATE} means the page stamped the server's clock — the real ` +
+        `today — instead of the browser's pinned one`,
+    ).toHaveLength(0)
   })
 })
 
