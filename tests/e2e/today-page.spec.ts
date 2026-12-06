@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
+import { appDayIndexInZone, dateInZone } from './e2e-clock.helpers'
 import { getE2eBaseUrl } from './e2e-config'
 import { loginAsBruno } from './helpers'
 
@@ -9,12 +10,25 @@ const BASE_URL = getE2eBaseUrl()
 const db = openE2eDatabase()
 ensureSchema(db, process.cwd())
 
-function todayUTCDate(): string {
-  return new Date().toISOString().split('T')[0]
-}
+// The save this journey proves is stamped with the BROWSER's local calendar day —
+// src/app/today/page.tsx:506 passes getTodayLocalDate() to logWorkoutAction, and
+// getTodayLocalDate() reads getFullYear/getMonth/getDate. This spec sets no
+// timezoneId, so the browser lives in the machine's zone and the workout_logs row
+// the debounced save writes is keyed by that zone's calendar day.
+//
+// This file used to read the UTC day. At this machine's UTC-5 offset the two days
+// differ for five hours of every day (19:00–23:59 local), so during that window the
+// old read queried a date the page never writes and loggedSetsToday returned null —
+// the exact "Received: null" the tier filed as a cold-start flake. It is not a
+// flake: it is deterministic inside that window and impossible outside it.
+//
+// MACHINE_ZONE is passed to both clock helpers explicitly rather than left to a
+// default: it is the zone this spec has no timezoneId for, and the day it seeds the
+// routine on has to agree with the day the page stamps.
+const MACHINE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
-function appDayIndex(): number {
-  return (new Date().getDay() - 1 + 7) % 7
+function todayBrowserLocalDate(): string {
+  return dateInZone(MACHINE_ZONE)
 }
 
 function seedExerciseScheduledToday(name: string): number {
@@ -23,14 +37,21 @@ function seedExerciseScheduledToday(name: string): number {
   )
   db.prepare(
     'INSERT INTO user_routines (user_id, exercise_id, day_of_week) VALUES (1, ?, ?)',
-  ).run(exerciseId, appDayIndex())
+  ).run(exerciseId, appDayIndexInZone(MACHINE_ZONE))
   return exerciseId
+}
+
+function storedDatesFor(exerciseId: number): string[] {
+  const rows = db
+    .prepare('SELECT date FROM workout_logs WHERE user_id = 1 AND exercise_id = ?')
+    .all(exerciseId) as { date: string }[]
+  return rows.map((row) => row.date)
 }
 
 function readStoredSets(exerciseId: number): unknown {
   const row = db
     .prepare('SELECT sets FROM workout_logs WHERE user_id = 1 AND exercise_id = ? AND date = ?')
-    .get(exerciseId, todayUTCDate()) as { sets: unknown } | undefined
+    .get(exerciseId, todayBrowserLocalDate()) as { sets: unknown } | undefined
 
   if (row === undefined) return null
 
@@ -47,7 +68,7 @@ function loggedSetsToday(exerciseId: number): { reps: number; weight: number }[]
 
   if (!Array.isArray(value)) {
     throw new Error(
-      `workout_logs.sets for exercise ${exerciseId} on ${todayUTCDate()} is not an array: ` +
+      `workout_logs.sets for exercise ${exerciseId} on ${todayBrowserLocalDate()} is not an array: ` +
         `typeof ${typeof value} / value ${JSON.stringify(value)}`,
     )
   }
@@ -86,11 +107,28 @@ test('a typed set is persisted by the debounced save and comes back on the scree
   await repsInput.fill('5')
   await countInput.fill('1')
 
-  await expect
-    .poll(() => loggedSetsToday(exerciseId), {
-      message: 'the debounced save never reached workout_logs for today',
+  try {
+    await expect
+      .poll(() => loggedSetsToday(exerciseId), {
+        message:
+          `the debounced save never reached workout_logs for exercise ${exerciseId} on ` +
+          `${todayBrowserLocalDate()} — the browser's local day, the clock ` +
+          `src/app/today/page.tsx:506 stamps (the UTC day right now is ` +
+          `${dateInZone('UTC')}). A row under the neighbouring date means the page and ` +
+          `this read disagree on the clock, not that the save failed.`,
+      })
+      .toEqual([{ reps: 5, weight: 135 }])
+  } catch (e) {
+    await testInfo.attach('workout_logs dates stored for this exercise', {
+      body: JSON.stringify(
+        { queried: todayBrowserLocalDate(), stored: storedDatesFor(exerciseId) },
+        null,
+        2,
+      ),
+      contentType: 'application/json',
     })
-    .toEqual([{ reps: 5, weight: 135 }])
+    throw e
+  }
 
   const settledInMs = Date.now() - startedAt
   expect(settledInMs).toBeGreaterThan(0)
