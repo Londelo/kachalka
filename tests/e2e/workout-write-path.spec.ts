@@ -401,6 +401,11 @@ test('a second exercise writes its own row and leaves the first untouched', asyn
 test('no second write path fired — the row inventory is exactly the exercises written', async ({
   page,
 }) => {
+  // Three keystroke→save cycles in sequence is three full 5000 ms debounce windows
+  // of expect.poll waiting, before the navigations, mount pre-fills and fills are
+  // counted. The suite default is one window's floor.
+  test.setTimeout(60_000)
+
   const exerciseA = seedExerciseScheduledToday('Write Path Alpha')
   const exerciseB = seedExerciseScheduledToday('Write Path Beta')
 
