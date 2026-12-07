@@ -97,3 +97,77 @@ describe('getTodayLocalDate', () => {
     expect(getTodayISO()).toBe(formatDate(new Date()))
   })
 })
+
+const withTimeZone = <T>(timeZone: string, body: () => T): T => {
+  const previous = process.env.TZ
+  process.env.TZ = timeZone
+  try {
+    return body()
+  } finally {
+    if (previous === undefined) delete process.env.TZ
+    else process.env.TZ = previous
+  }
+}
+
+describe('getTodayLocalDate — year boundaries, output shape, and divergence from the UTC helpers', () => {
+  it.each([
+    ['noon on New Year Day', () => new Date(2026, 0, 1, 12, 0, 0), '2026-01-01'],
+    ['the last second of New Year Eve', () => new Date(2026, 11, 31, 23, 59, 59), '2026-12-31'],
+  ])('names %s as its own local day, keeping the four-digit year', (_label, makeDate, expected) => {
+    expect(getTodayLocalDate(makeDate())).toBe(expected)
+  })
+
+  it.each([
+    ['a zone fourteen hours ahead of UTC', 'Pacific/Kiritimati', () => new Date(Date.UTC(2026, 11, 4, 12, 0, 0)), '2026-12-05', '2026-12-04'],
+    ['a zone eleven hours behind UTC', 'Pacific/Midway', () => new Date(Date.UTC(2026, 11, 5, 5, 0, 0)), '2026-12-04', '2026-12-05'],
+  ] as const)(
+    'names the local calendar day in %s where the UTC read of the same instant names the day before it',
+    (_label, timeZone, makeInstant, expectedLocal, expectedUTC) => {
+      withTimeZone(timeZone, () => {
+        expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe(timeZone)
+        const instant = makeInstant()
+
+        expect(getTodayLocalDate(instant)).toBe(expectedLocal)
+        expect(formatDate(instant)).toBe(expectedUTC)
+        expect(getTodayLocalDate(instant)).not.toBe(formatDate(instant))
+      })
+    },
+  )
+
+  it('restores the runner timezone after a pinned case so later cases keep their ambient clock', () => {
+    const before = process.env.TZ
+    withTimeZone('Pacific/Kiritimati', () => undefined)
+
+    expect(process.env.TZ).toBe(before)
+  })
+
+  it('returns exactly ten characters grouped four-two-two', () => {
+    const result = getTodayLocalDate(new Date(2026, 11, 5, 12, 0, 0))
+
+    expect(result).toHaveLength(10)
+    expect(result.split('-')).toEqual(['2026', '12', '05'])
+  })
+
+  it('returns a primitive string, and equal inputs return equal strings', () => {
+    const result = getTodayLocalDate(new Date(2026, 2, 5, 12, 0, 0))
+    const again = getTodayLocalDate(new Date(2026, 2, 5, 12, 0, 0))
+
+    expect(typeof result).toBe('string')
+    expect(again).toBe(result)
+  })
+
+  it('names the same day whether the argument is omitted or new Date() is passed', () => {
+    const start = new Date()
+    const omitted = getTodayLocalDate()
+    const explicit = getTodayLocalDate(new Date())
+    const end = new Date()
+
+    expect(omitted).toBe(explicit)
+    expect([localDayOf(start), localDayOf(end)]).toContain(omitted)
+  })
+
+  it('renders NaN components rather than throwing for an Invalid Date', () => {
+    expect(() => getTodayLocalDate(new Date('nonsense'))).not.toThrow()
+    expect(getTodayLocalDate(new Date('nonsense'))).toBe('NaN-NaN-NaN')
+  })
+})
