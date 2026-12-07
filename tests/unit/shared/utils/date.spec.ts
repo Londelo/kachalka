@@ -113,7 +113,9 @@ describe('getTodayLocalDate — year boundaries, output shape, and divergence fr
   it.each([
     ['noon on New Year Day', () => new Date(2026, 0, 1, 12, 0, 0), '2026-01-01'],
     ['the last second of New Year Eve', () => new Date(2026, 11, 31, 23, 59, 59), '2026-12-31'],
-  ])('names %s as its own local day, keeping the four-digit year', (_label, makeDate, expected) => {
+    ['local midnight exactly', () => new Date(2026, 11, 5, 0, 0, 0), '2026-12-05'],
+    ['the first minute after local midnight', () => new Date(2026, 11, 5, 0, 1, 0), '2026-12-05'],
+  ])('names %s as its own local day at a boundary instant', (_label, makeDate, expected) => {
     expect(getTodayLocalDate(makeDate())).toBe(expected)
   })
 
