@@ -7,6 +7,7 @@ import { getTodayLocalDate, jsDayToAppIndex } from '@/shared/utils/date'
 import {
   validateSet,
   collapseSetFigures,
+  calculateSetCount,
   type CollapsibleSet,
   type CollapsedSet,
 } from '@/features/workout/workout-entity'
@@ -110,7 +111,7 @@ export function copySameWeekdaySessionsUseCase(
         copied.push({
           exerciseId,
           exerciseName: exercise?.name ?? 'UNKNOWN',
-          setCount: sets.length,
+          setCount: calculateSetCount(sets),
         })
       }
 
