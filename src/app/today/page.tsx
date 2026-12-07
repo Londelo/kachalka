@@ -538,12 +538,6 @@ export default function TodayPage() {
       next.set(exerciseId, current === 'past' ? 'current' : 'past')
       return next
     })
-    savedLogIdsRef.current.delete(exerciseId)
-    setExerciseSets((prev) => {
-      const next = new Map(prev)
-      next.delete(exerciseId)
-      return next
-    })
   }
 
   function handleAddSet(exerciseId: number): void {
