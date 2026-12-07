@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction } from '@/features/workout/workout-server-actions'
+import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction, copyTodaySessionsAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
 import type { SetDraft, SetDraftField } from '@/app/today/set-draft'
@@ -224,6 +224,7 @@ export default function TodayPage() {
   // Keep ref in sync with state so debounced callbacks always read fresh data
   exerciseSetsRef.current = exerciseSets
   const savedLogIdsRef = useRef<Map<number, number>>(new Map())
+  const copyRanRef = useRef(false)
 
   const schedulerRef = useRef<ReturnType<typeof createSaveScheduler> | null>(null)
   if (schedulerRef.current === null) {
@@ -243,7 +244,6 @@ export default function TodayPage() {
 
   const { start, end } = useLoading()
 
-  // Load exercises on mount
   useEffect(() => {
     start('today')
     if (userId === null) {
@@ -252,51 +252,69 @@ export default function TodayPage() {
       return
     }
     const dayOfWeek = jsDayToAppIndex(new Date().getDay())
-    getTodayExercisesAction(userId, dayOfWeek).then((res) => {
+
+    async function loadToday(userId: number): Promise<void> {
+      if (copyRanRef.current === false) {
+        copyRanRef.current = true
+        try {
+          const copyRes = await copyTodaySessionsAction(userId)
+          if (!copyRes.success) {
+            console.warn('Failed to copy the last same-weekday session:', copyRes.error)
+          }
+        } catch (e) {
+          console.warn(
+            'Failed to copy the last same-weekday session:',
+            e instanceof Error ? e.message : 'Unknown error',
+          )
+        }
+      }
+
+      const res = await getTodayExercisesAction(userId, dayOfWeek)
       if (res.success && res.exercises) {
         setExercises(res.exercises)
 
-        // Pre-fill current session from today's saved data
-        getTodayWorkoutsAction(userId).then((workoutsRes) => {
-          if (workoutsRes.success && workoutsRes.workouts) {
-            const nextSets = new Map<number, SetDraft[]>()
-            const logIds = workoutsRes.logIds ?? {}
-            for (const exercise of res.exercises ?? []) {
-              const sets = workoutsRes.workouts[exercise.exerciseId]
-              const logId = logIds[exercise.exerciseId]
-              if (sets) {
-                nextSets.set(exercise.exerciseId, sets.map((s) => ({
-                  id: generateId(),
-                  weight: s.weight,
-                  reps: s.reps,
-                  count: s.count ?? null,
-                  raw: {
-                    weight: String(s.weight),
-                    reps: String(s.reps),
-                    count: s.count === undefined ? '' : String(s.count),
-                  },
-                })))
-                if (logId !== undefined) {
-                  savedLogIdsRef.current.set(exercise.exerciseId, logId)
-                }
-              } else {
-                nextSets.set(exercise.exerciseId, [createBlankSetDraft()])
-                savedLogIdsRef.current.delete(exercise.exerciseId)
+        const workoutsRes = await getTodayWorkoutsAction(userId)
+        if (workoutsRes.success && workoutsRes.workouts) {
+          const nextSets = new Map<number, SetDraft[]>()
+          const logIds = workoutsRes.logIds ?? {}
+          for (const exercise of res.exercises ?? []) {
+            const sets = workoutsRes.workouts[exercise.exerciseId]
+            const logId = logIds[exercise.exerciseId]
+            if (sets) {
+              nextSets.set(exercise.exerciseId, sets.map((s) => ({
+                id: generateId(),
+                weight: s.weight,
+                reps: s.reps,
+                count: s.count ?? null,
+                raw: {
+                  weight: String(s.weight),
+                  reps: String(s.reps),
+                  count: s.count === undefined ? '' : String(s.count),
+                },
+              })))
+              if (logId !== undefined) {
+                savedLogIdsRef.current.set(exercise.exerciseId, logId)
               }
-            }
-            setExerciseSets(nextSets)
-          } else {
-            const nextSets = new Map<number, SetDraft[]>()
-            for (const exercise of res.exercises ?? []) {
+            } else {
               nextSets.set(exercise.exerciseId, [createBlankSetDraft()])
+              savedLogIdsRef.current.delete(exercise.exerciseId)
             }
-            setExerciseSets(nextSets)
           }
-        })
+          setExerciseSets(nextSets)
+        } else {
+          const nextSets = new Map<number, SetDraft[]>()
+          for (const exercise of res.exercises ?? []) {
+            nextSets.set(exercise.exerciseId, [createBlankSetDraft()])
+          }
+          setExerciseSets(nextSets)
+        }
       }
       setLoading(false)
       end('today')
-    })
+    }
+
+    void loadToday(userId)
+
     return () => {
       end('today')
     }
