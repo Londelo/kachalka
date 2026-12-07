@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AddUserModal from '@/components/add-user-modal'
 
@@ -15,12 +15,6 @@ export default function UserSelectionClient({
   const [users, setUsers] = useState(initialUsers)
   const [showAddModal, setShowAddModal] = useState(false)
 
-  useEffect(() => {
-    const cookieMatch = document.cookie.match(/kachalka\.userId=(\d+)/)
-    if (cookieMatch || initialUsers.length === 0) return
-    setCookie('kachalka.userId', String(initialUsers[0].id.value))
-  }, [initialUsers])
-
   async function handleCreated(user: { id: { value: number }; name: string }): Promise<void> {
     setUsers(prev => [...prev, user])
   }
@@ -28,6 +22,7 @@ export default function UserSelectionClient({
   function handleSelect(userId: number): void {
     setCookie('kachalka.userId', String(userId))
     router.push('/today')
+    router.refresh()
   }
 
   return (

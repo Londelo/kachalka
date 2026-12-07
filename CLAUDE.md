@@ -190,6 +190,8 @@ server-actions.ts  (interface adapter — Next.js specific, 'use server')
 ### Key Business Rules
 
 - **User identity** stored in cookie `kachalka.userId` (set on user selection via client-side JS)
+- **Commander verdict reasons** — `unreadable` and `lookup-failed` stay apart because their remedies differ: `unreadable` is the person's own saved value being junk, so the picker is the only remedy; `lookup-failed` is the store refusing to answer, so a retry can clear it. Both still bounce to SELECT COMMANDER
+- **Cookie id floor** — a saved `'0'` is rejected by `parseUserIdCookie` rather than looked up: the lookup would answer "no such user" and mislabel a value nobody could have chosen as a commander who was deleted
 - **Exercise ownership** — exercises are owned by the user who creates them; only the owner can rename or delete
 - **Exercise deletion guard** — cannot delete an exercise that is part of a routine
 - **Routine assignment uniqueness** — one exercise per day per user (enforced by DB unique constraint)

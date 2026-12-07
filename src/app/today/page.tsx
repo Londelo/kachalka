@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
+import { useCommanderId } from '@/components/commander-context'
 import type { SetDraft, SetDraftField } from '@/app/today/set-draft'
 import { createBlankSetDraft, generateId, toWorkoutSet } from '@/app/today/set-draft'
 import type { IncompleteField } from '@/app/today/saveable-sets'
@@ -72,11 +73,6 @@ function toStoredDraft(line: WorkoutSet): SetDraft {
       count: String(count),
     },
   }
-}
-
-function getStoredUserId(): number | null {
-  const match = document.cookie.match(/kachalka\.userId=(\d+)/)
-  return match ? Number(match[1]) : null
 }
 
 interface ExerciseCardProps {
@@ -291,6 +287,7 @@ function ExerciseCard({
 
 export default function TodayPage() {
   const router = useRouter()
+  const userId = useCommanderId()
   const [exercises, setExercises] = useState<ExerciseItem[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -325,8 +322,7 @@ export default function TodayPage() {
   // Load exercises on mount
   useEffect(() => {
     start('today')
-    const userId = getStoredUserId()
-    if (!userId) {
+    if (userId === null) {
       end('today')
       router.push('/')
       return
@@ -386,7 +382,7 @@ export default function TodayPage() {
     return () => {
       end('today')
     }
-  }, [])
+  }, [router, userId])
 
   useEffect(() => {
     return () => {
@@ -477,8 +473,7 @@ export default function TodayPage() {
   }
 
   async function saveExercise(exerciseId: number): Promise<void> {
-    const userId = getStoredUserId()
-    if (!userId) return
+    if (userId === null) return
 
     const drafts = exerciseSetsRef.current.get(exerciseId)
     if (!drafts) return
