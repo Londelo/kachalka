@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { logWorkoutUseCase } from '@/features/workout/log-workout'
 import type { WorkoutRepository } from '@/features/workout/workout-repository'
-import type { WorkoutSet } from '@/features/workout/types'
+import type { ClearedDayRepository } from '@/features/workout/cleared-day-repository'
+import type { WorkoutSet, WorkoutLog } from '@/features/workout/types'
 
 // The one spelling, in this file, of each refusal this use case can hand back.
 // Both blocks that pin these sentences read them from here, so neither can drift
@@ -30,6 +31,15 @@ function thrownMessage(run: () => unknown): string {
   throw new Error('Expected the use case to throw, but it returned normally.')
 }
 
+// The dates the marker cases are written against. LOGGED_DATE is the day being
+// logged; PAST_DATE is a day that is definitely not today; CLOCK_TODAY is what
+// the clock is pinned to so that a getTodayISO() slipping into the use case
+// produces a string these cases can tell apart from the one they passed in.
+const LOGGED_DATE = '2026-12-05'
+const PAST_DATE = '2026-11-01'
+const CLOCK_TODAY = '2026-12-07'
+const WRITE_FAILURE_MESSAGE = 'Database connection lost'
+
 function makeRepo(overrides?: Partial<WorkoutRepository>) {
   return {
     findById: vi.fn(),
@@ -43,6 +53,69 @@ function makeRepo(overrides?: Partial<WorkoutRepository>) {
     findHistoryByDate: vi.fn(),
     ...overrides,
   } as unknown as any
+}
+
+function makeClearedDayRepo(overrides?: Partial<ClearedDayRepository>) {
+  return {
+    find: vi.fn(),
+    mark: vi.fn(),
+    unmark: vi.fn(),
+    ...overrides,
+  } as unknown as any
+}
+
+function makeSavedLog(overrides?: Partial<WorkoutLog>) {
+  return {
+    id: 42,
+    userId: 1,
+    exerciseId: 5,
+    date: LOGGED_DATE,
+    sets: [{ id: 's1', reps: 5, weight: 100, count: 1 }],
+    createdAt: '2026-12-05T00:00:00.000Z',
+    updatedAt: '2026-12-05T00:00:00.000Z',
+    ...overrides,
+  } as WorkoutLog
+}
+
+// Both repositories wired onto one shared call log, each entry the name of the
+// method that ran, in the order it ran. `toHaveBeenCalled()` proves a call
+// happened; only this log proves the marker was removed *after* the write.
+// `throwOn` names the one method that fails, so a failed write and a failed
+// unmark are the same fixture with one field changed.
+function makeLoggedRepos(
+  options: {
+    existing?: WorkoutLog
+    saved?: WorkoutLog
+    throwOn?: { method: 'create' | 'update' | 'unmark'; error?: unknown }
+  } = {},
+) {
+  const log: string[] = []
+  const saved = options.saved ?? makeSavedLog()
+  const failing = options.throwOn?.method
+  const failure =
+    options.throwOn && 'error' in options.throwOn
+      ? options.throwOn.error
+      : new Error(WRITE_FAILURE_MESSAGE)
+
+  function step(label: string, value: unknown) {
+    return () => {
+      log.push(label)
+      if (failing === label) {
+        throw failure
+      }
+      return value
+    }
+  }
+
+  const repo = makeRepo()
+  repo.findByDateAndExercise.mockImplementation(step('findByDateAndExercise', options.existing))
+  repo.create.mockImplementation(step('create', saved))
+  repo.update.mockImplementation(step('update', saved))
+
+  const clearedDayRepo = makeClearedDayRepo()
+  clearedDayRepo.unmark.mockImplementation(step('unmark', undefined))
+
+  return { log, repo, clearedDayRepo, saved }
 }
 
 beforeEach(() => {
@@ -349,5 +422,171 @@ describe('logWorkoutUseCase', () => {
       expect(repo.update).toHaveBeenCalledWith(7, [{ id: 'a', reps: 5, weight: 100, count: 5 }])
       expect(repo.create).not.toHaveBeenCalled()
     })
+  })
+})
+
+// Logging a set is the only thing that ends a cleared day, so the marker for the
+// exact (userId, date) he just logged against has to go — after the write, never
+// before it, and never at the cost of the set itself. These cases pin that one
+// branch and nothing above it: the upsert, the fold and the refusals are the
+// block above's job, and `unmark`'s own behaviour against a real database is
+// cleared-day-repo-impl.spec.ts's.
+describe('logWorkoutUseCase — cleared-day marker removal', () => {
+  const ONE_SET: WorkoutSet = { id: 's1', reps: 5, weight: 100 }
+  const THREE_DIFFERENT_SETS: WorkoutSet[] = [
+    { id: 'a', reps: 5, weight: 100 },
+    { id: 'b', reps: 8, weight: 60 },
+    { id: 'c', reps: 3, weight: 140 },
+  ]
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('removes the marker for the logged (userId, date) after creating a log', () => {
+    const { repo, clearedDayRepo } = makeLoggedRepos()
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(repo.create).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.unmark).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.unmark).toHaveBeenCalledWith(1, LOGGED_DATE)
+  })
+
+  it('removes the marker for the logged (userId, date) after updating a log', () => {
+    const { repo, clearedDayRepo } = makeLoggedRepos({ existing: makeSavedLog({ id: 7 }) })
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(repo.update).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.unmark).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.unmark).toHaveBeenCalledWith(1, LOGGED_DATE)
+  })
+
+  it('removes the marker only once the create has landed', () => {
+    const { log, repo, clearedDayRepo } = makeLoggedRepos()
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(log).toEqual(['findByDateAndExercise', 'create', 'unmark'])
+  })
+
+  it('removes the marker only once the update has landed', () => {
+    const { log, repo, clearedDayRepo } = makeLoggedRepos({ existing: makeSavedLog({ id: 7 }) })
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(log).toEqual(['findByDateAndExercise', 'update', 'unmark'])
+  })
+
+  it('still writes the log when no cleared-day repository was supplied', () => {
+    const { repo } = makeLoggedRepos()
+    const useCase = logWorkoutUseCase(repo)
+
+    expect(() => useCase.execute(1, 5, LOGGED_DATE, [ONE_SET])).not.toThrow()
+    expect(repo.create).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns the repository’s own object when no cleared-day repository was supplied', () => {
+    const { repo, saved } = makeLoggedRepos({ existing: makeSavedLog({ id: 7 }) })
+    const useCase = logWorkoutUseCase(repo)
+
+    expect(useCase.execute(1, 5, LOGGED_DATE, [ONE_SET])).toBe(saved)
+  })
+
+  it.each([
+    { name: 'an Error', failure: new Error('SQLITE_BUSY') },
+    { name: 'a non-Error', failure: 'SQLITE_BUSY' },
+  ])('hands back the saved log when unmark throws $name', ({ failure }) => {
+    const { repo, clearedDayRepo, saved } = makeLoggedRepos({
+      throwOn: { method: 'unmark', error: failure },
+    })
+
+    const result = logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(result).toBe(saved)
+    expect(clearedDayRepo.unmark).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    { name: 'create', existing: undefined },
+    { name: 'update', existing: makeSavedLog({ id: 7 }) },
+  ])('leaves the marker standing when $name fails', ({ existing }) => {
+    const { repo, clearedDayRepo } = makeLoggedRepos({
+      existing,
+      throwOn: { method: existing ? 'update' : 'create' },
+    })
+    const useCase = logWorkoutUseCase(repo, clearedDayRepo)
+
+    expect(() => useCase.execute(1, 5, LOGGED_DATE, [ONE_SET])).toThrow(WRITE_FAILURE_MESSAGE)
+    expect(clearedDayRepo.unmark).not.toHaveBeenCalled()
+  })
+
+  it('never touches the marker when the row vanished before the update landed', () => {
+    const { log, repo, clearedDayRepo } = makeLoggedRepos({ existing: makeSavedLog({ id: 7 }) })
+    repo.update.mockImplementationOnce(() => {
+      log.push('update')
+      return undefined
+    })
+    const useCase = logWorkoutUseCase(repo, clearedDayRepo)
+
+    expect(() => useCase.execute(1, 5, LOGGED_DATE, [ONE_SET])).toThrow('Workout log not found')
+    expect(repo.update).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.unmark).not.toHaveBeenCalled()
+    expect(log).toEqual(['findByDateAndExercise', 'update'])
+  })
+
+  it('forwards the caller’s date, never a date read off the clock', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(`${CLOCK_TODAY}T12:00:00.000Z`))
+    const { repo, clearedDayRepo } = makeLoggedRepos()
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, PAST_DATE, [ONE_SET])
+
+    expect(clearedDayRepo.unmark).toHaveBeenCalledWith(1, PAST_DATE)
+    expect(clearedDayRepo.unmark).not.toHaveBeenCalledWith(1, CLOCK_TODAY)
+  })
+
+  it('forwards the caller’s userId, never a hard-coded one', () => {
+    const { repo, clearedDayRepo } = makeLoggedRepos()
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(9, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(clearedDayRepo.unmark).toHaveBeenCalledWith(9, LOGGED_DATE)
+  })
+
+  it.each([
+    { name: 'no sets at all', sets: [] as WorkoutSet[], message: EMPTY_MSG },
+    {
+      name: 'a negative weight',
+      sets: [{ id: 's1', reps: 5, weight: -10 }] as WorkoutSet[],
+      message: WEIGHT_MSG,
+    },
+  ])('never touches the marker when $name is refused', ({ sets, message }) => {
+    const { repo, clearedDayRepo } = makeLoggedRepos()
+    const useCase = logWorkoutUseCase(repo, clearedDayRepo)
+
+    expect(thrownMessage(() => useCase.execute(1, 5, LOGGED_DATE, sets))).toBe(message)
+    expect(repo.findByDateAndExercise).not.toHaveBeenCalled()
+    expect(clearedDayRepo.unmark).not.toHaveBeenCalled()
+  })
+
+  it('only ever removes a marker, never reads or writes one', () => {
+    const { repo, clearedDayRepo } = makeLoggedRepos()
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
+
+    expect(clearedDayRepo.unmark).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.find).not.toHaveBeenCalled()
+    expect(clearedDayRepo.mark).not.toHaveBeenCalled()
+  })
+
+  it('removes the marker once for a card of several sets', () => {
+    const { repo, clearedDayRepo } = makeLoggedRepos()
+
+    logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, THREE_DIFFERENT_SETS)
+
+    expect(repo.create).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepo.unmark).toHaveBeenCalledTimes(1)
   })
 })
