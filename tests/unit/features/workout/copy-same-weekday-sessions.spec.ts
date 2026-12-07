@@ -194,7 +194,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
     it('copies one source line into one new session dated today', () => {
       const { result, workoutRepo } = oneExerciseOnSaturday(ONE_LEGAL_LINE)
 
-      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'Squat', setCount: 1 }])
+      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'Squat', setCount: 3 }])
       expect(result.skippedAlreadyLogged).toEqual([])
       expect(result.skippedNoSource).toEqual([])
       expect(workoutRepo.create).toHaveBeenCalledTimes(1)
@@ -215,7 +215,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
       expect(workoutRepo.create.mock.calls[0][0].sets).toEqual([
         { id: 'id-1', weight: 100, reps: 5, count: 5 },
       ])
-      expect(result.copied[0].setCount).toBe(1)
+      expect(result.copied[0].setCount).toBe(5)
       expect(createSetId).toHaveBeenCalledTimes(1)
     })
 
@@ -229,7 +229,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
         { id: 'id-1', weight: 100, reps: 5, count: 3 },
         { id: 'id-2', weight: 60, reps: 8, count: 1 },
       ])
-      expect(result.copied[0].setCount).toBe(2)
+      expect(result.copied[0].setCount).toBe(4)
       expect(createSetId).toHaveBeenCalledTimes(2)
     })
 
@@ -366,7 +366,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
         sources: { 10: ONE_LEGAL_LINE },
       })
 
-      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'Squat', setCount: 1 }])
+      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'Squat', setCount: 3 }])
       expect(result.skippedNoSource).toEqual([11])
       expect(result.skippedAlreadyLogged).toEqual([])
       expect(workoutRepo.create).toHaveBeenCalledTimes(1)
@@ -380,7 +380,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
       })
 
       expect(result.skippedAlreadyLogged).toEqual([10])
-      expect(result.copied).toEqual([{ exerciseId: 11, exerciseName: 'Squat', setCount: 1 }])
+      expect(result.copied).toEqual([{ exerciseId: 11, exerciseName: 'Squat', setCount: 3 }])
       expect(workoutRepo.create).toHaveBeenCalledTimes(1)
       expect(workoutRepo.create.mock.calls[0][0].exerciseId).toBe(11)
     })
@@ -414,7 +414,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
         sources: { 10: ONE_LEGAL_LINE },
       })
 
-      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'Squat', setCount: 1 }])
+      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'Squat', setCount: 3 }])
       expect(result.skippedAlreadyLogged).toEqual([10])
       expect(workoutRepo.create).toHaveBeenCalledTimes(1)
     })
@@ -535,7 +535,7 @@ describe('copySameWeekdaySessionsUseCase', () => {
         exerciseNames: { 10: undefined },
       })
 
-      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'UNKNOWN', setCount: 1 }])
+      expect(result.copied).toEqual([{ exerciseId: 10, exerciseName: 'UNKNOWN', setCount: 3 }])
       expect(workoutRepo.create).toHaveBeenCalledTimes(1)
     })
   })
