@@ -8,9 +8,16 @@ import { deleteWorkoutUseCase } from '@/features/workout/delete-workout'
 import { getTodayExercisesUseCase } from '@/features/workout/get-today-exercises'
 import { getWorkoutHistoryUseCase } from '@/features/workout/get-workout-history'
 import { getUserVolumeUseCase } from '@/features/workout/get-user-volume'
+import { copyPreviousSessionUseCase } from '@/features/workout/copy-previous-session'
 import { createSqliteExerciseRepository } from '@/features/exercise/exercise-repo-impl'
 import type { HistoryEntry, WorkoutLog, WorkoutSet } from '@/features/workout/types'
 import { getTodayLocalDate } from '@/shared/utils/date'
+import { generateId } from '@/shared/utils/id'
+
+export type CopyPreviousSessionResponse =
+  | { copied: true; sourceDate: string; lines: number }
+  | { copied: false; reason: 'no-previous-session' | 'already-logged'; error?: undefined }
+  | { copied: false; reason?: undefined; error: string }
 
 export async function logWorkoutAction(
   userId: number,
@@ -120,6 +127,22 @@ export async function getHistoryAction(
   } catch (e) {
     const message = e instanceof Error ? e.message : 'Unknown error'
     return { success: false, error: message }
+  }
+}
+
+export async function copyPreviousSessionAction(
+  userId: number,
+  exerciseId: number,
+  todayDate: string,
+): Promise<CopyPreviousSessionResponse> {
+  try {
+    const db = getDatabase()
+    const repo = createSqliteWorkoutRepository(db)
+    const useCase = copyPreviousSessionUseCase(repo, generateId)
+    return await useCase.execute(userId, exerciseId, todayDate)
+  } catch (e) {
+    const message = e instanceof Error ? e.message : 'Unknown error'
+    return { copied: false, error: message }
   }
 }
 
