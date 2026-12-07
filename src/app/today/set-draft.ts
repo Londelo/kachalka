@@ -1,5 +1,6 @@
 import type { WorkoutSet } from '@/features/workout/types'
 import { isCountBelowMinimum } from '@/features/workout/workout-entity'
+import { generateId } from '@/shared/utils/id'
 
 export type SetDraftField = 'weight' | 'reps' | 'count'
 
@@ -9,13 +10,6 @@ export type SetDraft = {
   reps: number | null
   count: number | null
   raw: Record<SetDraftField, string>
-}
-
-export function generateId(): string {
-  return crypto.getRandomValues(new Uint32Array(4))[0].toString(16) +
-    crypto.getRandomValues(new Uint32Array(4))[0].toString(16) +
-    crypto.getRandomValues(new Uint32Array(4))[0].toString(16) +
-    crypto.getRandomValues(new Uint32Array(4))[0].toString(16)
 }
 
 export function createBlankSetDraft(): SetDraft {

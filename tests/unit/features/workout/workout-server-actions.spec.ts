@@ -672,10 +672,11 @@ const SURVIVING_BLOCKS = [
 ]
 
 describe('the removed workout update write path', () => {
-  it('exports exactly the five surviving actions', async () => {
+  it('exports exactly the six surviving actions', async () => {
     const actions = await import('@/features/workout/workout-server-actions')
 
     expect(Object.keys(actions).sort()).toEqual([
+      'copyTodaySessionsAction',
       'deleteWorkoutAction',
       'getHistoryAction',
       'getTodayExercisesAction',
@@ -872,5 +873,269 @@ describe('deleteWorkoutAction', () => {
       expect(result).toStrictEqual({ success: false, error: 'Unknown error' })
     },
   )
+})
+
+const mockExerciseRepo = vi.hoisted(() => ({
+  findById: vi.fn(),
+  findByName: vi.fn(),
+  findAll: vi.fn(),
+  create: vi.fn(),
+  updateName: vi.fn(),
+  delete: vi.fn(),
+  findByOwner: vi.fn(),
+  inAnyRoutine: vi.fn(),
+}))
+
+const mockCopySameWeekdaySessions = vi.hoisted(() => ({
+  execute: vi.fn(),
+}))
+
+vi.mock('@/features/exercise/exercise-repo-impl', () => ({
+  createSqliteExerciseRepository: vi.fn(() => mockExerciseRepo),
+}))
+
+vi.mock('@/features/workout/copy-same-weekday-sessions', () => ({
+  copySameWeekdaySessionsUseCase: vi.fn(() => mockCopySameWeekdaySessions),
+}))
+
+// copyTodaySessionsAction is the imperative shell of the same-weekday copy: it opens the database,
+// wires the three repositories and the id generator into the use case, hands execute the caller's id
+// plus one server-side Date, and translates the outcome into this file's { success, … } union. What
+// it decides — which session is copied, which lines survive validateSet, how counts fold — is pinned
+// by tests/unit/features/workout/copy-same-weekday-sessions.spec.ts and is stubbed away here on
+// purpose, so the two specs never assert the same thing. Pinned here is only the shell's own
+// encapsulation: injection order, the one-clock argument, and the error translation that must never
+// let a rejection reach the browser.
+describe('copyTodaySessionsAction', () => {
+  const CALLER_USER_ID = 41
+
+  const oneCopied = { exerciseId: 5, exerciseName: 'Squat', setCount: 3 }
+  const nothingCopied = { copied: [], skippedAlreadyLogged: [], skippedNoSource: [] }
+
+  beforeEach(() => {
+    mockCopySameWeekdaySessions.execute.mockReset()
+    mockCopySameWeekdaySessions.execute.mockReturnValue(nothingCopied)
+  })
+
+  async function loadAction() {
+    const mod = await import('@/features/workout/workout-server-actions')
+    const useCaseModule = await import('@/features/workout/copy-same-weekday-sessions')
+    const repoModule = await import('@/features/exercise/exercise-repo-impl')
+    const idModule = await import('@/shared/utils/id')
+    return {
+      action: mod.copyTodaySessionsAction,
+      useCaseFactory: vi.mocked(useCaseModule.copySameWeekdaySessionsUseCase),
+      exerciseRepoFactory: vi.mocked(repoModule.createSqliteExerciseRepository),
+      generateId: idModule.generateId,
+    }
+  }
+
+  it('returns { success: true, copied } and nothing else when the copy copies a session', async () => {
+    mockCopySameWeekdaySessions.execute.mockReturnValue({
+      copied: [oneCopied],
+      skippedAlreadyLogged: [9],
+      skippedNoSource: [11],
+    })
+
+    const { action } = await loadAction()
+    const result = await action(CALLER_USER_ID)
+
+    expect(result).toStrictEqual({ success: true, copied: [oneCopied] })
+  })
+
+  it('reports a copy that copied nothing as a success, not an error', async () => {
+    const { action } = await loadAction()
+    const result = await action(CALLER_USER_ID)
+
+    expect(result.success).toBe(true)
+    expect(result).toStrictEqual({ success: true, copied: [] })
+    expect('error' in result).toBe(false)
+  })
+
+  it('builds all three repositories from the one database singleton, each exactly once', async () => {
+    const { action, exerciseRepoFactory } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const { createSqliteWorkoutRepository } = await import('@/features/workout/workout-repo-impl')
+    const { createSqliteRoutineRepository } = await import('@/features/routine/routine-repo-impl')
+
+    expect(createSqliteWorkoutRepository).toHaveBeenCalledTimes(1)
+    expect(createSqliteRoutineRepository).toHaveBeenCalledTimes(1)
+    expect(exerciseRepoFactory).toHaveBeenCalledTimes(1)
+    expect(createSqliteWorkoutRepository).toHaveBeenCalledWith(mockDb)
+    expect(createSqliteRoutineRepository).toHaveBeenCalledWith(mockDb)
+    expect(exerciseRepoFactory).toHaveBeenCalledWith(mockDb)
+  })
+
+  it('injects the repositories into the use case as (routine, workout, exercise) — routine first', async () => {
+    const { action, useCaseFactory } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(useCaseFactory).toHaveBeenCalledTimes(1)
+    const [first, second, third] = useCaseFactory.mock.calls[0]
+    expect(first).toBe(mockRoutineRepo)
+    expect(second).toBe(mockWorkoutRepo)
+    expect(third).toBe(mockExerciseRepo)
+  })
+
+  it('injects generateId itself as the fourth argument, and calling it mints lowercase hex', async () => {
+    const { action, useCaseFactory, generateId } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const injected = useCaseFactory.mock.calls[0][3]
+    expect(injected).toBe(generateId)
+
+    const minted = injected!()
+    expect(typeof minted).toBe('string')
+    expect(minted).toMatch(/^[0-9a-f]+$/)
+  })
+
+  it('calls execute exactly once with (userId, a Date) and nothing more', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(mockCopySameWeekdaySessions.execute).toHaveBeenCalledTimes(1)
+    const args = mockCopySameWeekdaySessions.execute.mock.calls[0]
+    expect(args).toHaveLength(2)
+    expect(args[0]).toBe(CALLER_USER_ID)
+    expect(args[1]).toBeInstanceOf(Date)
+  })
+
+  it('hands execute the server clock, not a date string or a weekday number', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const clock = mockCopySameWeekdaySessions.execute.mock.calls[0][1]
+    expect(typeof clock).not.toBe('string')
+    expect(typeof clock).not.toBe('number')
+    expect(Math.abs(Number(clock) - Date.now())).toBeLessThanOrEqual(5000)
+  })
+
+  it('constructs at most one Date for the whole call', async () => {
+    const { action } = await loadAction()
+
+    const RealDate = Date
+    let constructions = 0
+    class CountingDate extends RealDate {
+      constructor(...args: ConstructorParameters<typeof RealDate>) {
+        super(...args)
+        constructions += 1
+      }
+    }
+    vi.stubGlobal('Date', CountingDate)
+
+    let pending: Promise<unknown>
+    try {
+      pending = action(CALLER_USER_ID)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    const result = await pending
+
+    expect(constructions).toBeLessThanOrEqual(1)
+    expect(result).toStrictEqual({ success: true, copied: [] })
+  })
+
+  it('never asks the date helper for a formatted day — the shell does no date arithmetic', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(mockDateModule.getTodayLocalDate).not.toHaveBeenCalled()
+  })
+
+  it('never re-reads today: neither today-read use case is reached from the copy', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(mockGetTodayExercises.execute).not.toHaveBeenCalled()
+    expect(mockWorkoutRepo.findByDate).not.toHaveBeenCalled()
+  })
+
+  it('carries Error.message verbatim on the failure arm, with copied present and empty', async () => {
+    mockCopySameWeekdaySessions.execute.mockImplementation(() => {
+      throw new Error('SQLITE_BUSY')
+    })
+
+    const { action } = await loadAction()
+
+    await expect(action(CALLER_USER_ID)).resolves.toStrictEqual({
+      success: false,
+      error: 'SQLITE_BUSY',
+      copied: [],
+    })
+  })
+
+  it.each([
+    { name: 'a string', thrown: 'boom' },
+    { name: 'a plain object', thrown: { code: 5 } },
+    { name: 'undefined', thrown: undefined },
+    { name: 'null', thrown: null },
+    { name: 'the number zero', thrown: 0 },
+  ])(
+    'answers $name thrown by the use case with Unknown error, never a rejection',
+    async ({ thrown }) => {
+      mockCopySameWeekdaySessions.execute.mockImplementation(() => {
+        throw thrown
+      })
+
+      const { action } = await loadAction()
+
+      await expect(action(CALLER_USER_ID)).resolves.toStrictEqual({
+        success: false,
+        error: 'Unknown error',
+        copied: [],
+      })
+    },
+  )
+
+  it('catches a database that will not open before the use case is ever built', async () => {
+    const { action, useCaseFactory, exerciseRepoFactory } = await loadAction()
+    const { getDatabase } = await import('@/config/db')
+    vi.mocked(getDatabase).mockImplementationOnce(() => {
+      throw new Error('no such file')
+    })
+
+    await expect(action(CALLER_USER_ID)).resolves.toStrictEqual({
+      success: false,
+      error: 'no such file',
+      copied: [],
+    })
+
+    expect(useCaseFactory).not.toHaveBeenCalled()
+    expect(exerciseRepoFactory).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      name: 'success',
+      prepare: () =>
+        mockCopySameWeekdaySessions.execute.mockReturnValue({
+          copied: [oneCopied],
+          skippedAlreadyLogged: [],
+          skippedNoSource: [],
+        }),
+    },
+    {
+      name: 'failure',
+      prepare: () =>
+        mockCopySameWeekdaySessions.execute.mockImplementation(() => {
+          throw new Error('SQLITE_BUSY')
+        }),
+    },
+  ])('always hands the caller a copied array, even on the $name arm', async ({ prepare }) => {
+    prepare()
+
+    const { action } = await loadAction()
+    const result = await action(CALLER_USER_ID)
+
+    expect(Array.isArray(result.copied)).toBe(true)
+  })
 })
 
