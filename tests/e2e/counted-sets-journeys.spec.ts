@@ -320,10 +320,17 @@ function savesFor(session: TodaySession, exerciseId: number): SentSave[] {
   return session.saves.filter((save) => save.exerciseId === exerciseId)
 }
 
+// `expected` is what the row in workout_logs must hold; `expectedSent` is what the last
+// logWorkoutAction must have carried out of the browser. Since 0649766 the Today page
+// hands the server the rows exactly as typed and takes the folded shape back from
+// res.log.sets, so the two legitimately differ wherever typing produces rows the server
+// collapses. Everywhere else they are the same value, and the default keeps those call
+// sites asserting exactly what they asserted before the split.
 async function awaitStoredSets(
   session: TodaySession,
   exerciseId: number,
   expected: StoredSet[],
+  expectedSent: StoredSet[] = expected,
 ): Promise<StoredRow> {
   await expect
     .poll(() => storedSets(exerciseId, TODAY), {
@@ -338,7 +345,11 @@ async function awaitStoredSets(
       `workout_logs for it on ${TODAY} was not written by this journey`,
   ).toBeDefined()
   expect(last?.date, 'the save went to the day the page stamps').toBe(TODAY)
-  expect(last?.sets).toEqual(expected)
+  expect(
+    last?.sets,
+    `the last logWorkoutAction sent for exercise ${exerciseId} on ${TODAY} did not ` +
+      `carry the rows the page was asked to save`,
+  ).toEqual(expectedSent)
 
   const rows = rowsFor(exerciseId, TODAY)
   expect(rows, 'exactly one row per exercise per day').toHaveLength(1)
@@ -562,10 +573,19 @@ test('a fractional set count floors to the same whole number on every screen', a
 
   // Each line is floored on its own: a reader that summed the fractions and
   // floored once at the end would call this day 4 sets and 2,775 of volume.
-  const row = await awaitStoredSets(session, exerciseId, [
-    { weight: 135, reps: 5, count: 2 },
-    { weight: 95, reps: 8, count: 1 },
-  ])
+  const row = await awaitStoredSets(
+    session,
+    exerciseId,
+    [
+      { weight: 135, reps: 5, count: 2 },
+      { weight: 95, reps: 8, count: 1 },
+    ],
+    // The digits typed are the digits that go over the wire; the floor is the server's.
+    [
+      { weight: 135, reps: 5, count: 2.7 },
+      { weight: 95, reps: 8, count: 1.5 },
+    ],
+  )
 
   await toggleViewOf(page, exerciseId).click()
   await expect(pastRowOf(page, exerciseId, 135, 5)).toHaveAttribute(

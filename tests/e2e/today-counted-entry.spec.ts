@@ -1,9 +1,10 @@
 import { test, expect } from '@playwright/test'
-import type { Page, Request, Response } from '@playwright/test'
+import type { Page, Request, Response, Route } from '@playwright/test'
 
-import { jsDayToAppIndex, getTodayLocalDate } from '@/shared/utils/date'
+import { getTodayLocalDate } from '@/shared/utils/date'
 
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
+import { appDayIndexInZone, dateInZone } from './e2e-clock.helpers'
 import { getE2eBaseUrl } from './e2e-config'
 import { loginAsBruno } from './helpers'
 
@@ -25,78 +26,28 @@ interface StoredSet {
 // (today/page.tsx:411 getTodayLocalDate()), while the pre-fill reads back on the
 // SERVER's local calendar day (workout-server-actions.ts:78) and the rest of the
 // suite has historically asserted the UTC day. Three clocks, and only the first
-// one is what a save writes. `dateInZone` therefore reads a calendar day straight
-// off Intl rather than importing the app's own formatter, so a case below can
+// one is what a save writes. The calendar day therefore comes from `dateInZone` in
+// ./e2e-clock.helpers rather than from the app's own formatter, so a case below can
 // accuse the page of stamping the wrong clock without being judged by that clock.
 
-function dateInZone(timeZone: string, instant: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(instant)
-
-  const read = (kind: Intl.DateTimeFormatPartTypes): string =>
-    parts.find((part) => part.type === kind)?.value ?? ''
-
-  const year = read('year')
-  const month = read('month')
-  const day = read('day')
-  if (year.length !== 4 || month.length !== 2 || day.length !== 2) {
-    throw new Error(`Intl gave a malformed calendar day for ${timeZone}: ${year}-${month}-${day}`)
-  }
-
-  return `${year}-${month}-${day}`
-}
-
-function appDayIndexInZone(timeZone: string, instant: Date = new Date()): number {
-  const [year, month, day] = dateInZone(timeZone, instant).split('-').map(Number)
-  return jsDayToAppIndex(new Date(Date.UTC(year, month - 1, day)).getUTCDay())
-}
-
 const MACHINE_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
-const UTC_DATE = dateInZone('UTC')
 const MACHINE_LOCAL_DATE = dateInZone(MACHINE_ZONE)
 const BROWSER_LOCAL_DATE = MACHINE_LOCAL_DATE
 
-// Journey 7 only means something when the browser's local day is NOT the UTC day
-// and NOT the server's local day either — otherwise a UTC-stamping or
-// server-clock-stamping page would store the very same string and pass. Zones are
-// scanned rather than named so the case picks its own witness at run time; see the
-// case itself for how to force the interesting hour on a machine that needs one.
-const DIVERGENT_ZONES = [
-  'Etc/GMT+12',
-  'Etc/GMT-14',
-  'Etc/GMT+11',
-  'Etc/GMT-13',
-  'Etc/GMT+10',
-  'Etc/GMT-12',
-  'Pacific/Kwajalein',
-  'Etc/GMT-11',
-]
-
-function pickDivergentZone(): string {
-  const now = new Date()
-  const zone = DIVERGENT_ZONES.find((candidate) => {
-    const local = dateInZone(candidate, now)
-    return local !== UTC_DATE && local !== MACHINE_LOCAL_DATE
-  })
-
-  if (zone === undefined) {
-    throw new Error(
-      `No candidate zone disagrees with both the UTC day (${UTC_DATE}) and the ` +
-        `server day (${MACHINE_LOCAL_DATE}) right now — the local-day journey has ` +
-        `no witness at this hour and would pass vacuously.`,
-    )
-  }
-
-  return zone
-}
-
-const DIVERGENT_ZONE = pickDivergentZone()
-const DIVERGENT_LOCAL_DATE = dateInZone(DIVERGENT_ZONE)
-const DIVERGENT_DAY_INDEX = appDayIndexInZone(DIVERGENT_ZONE)
+// The local-day journey needs a browser whose calendar day is not the UTC day, so a
+// page that stamps UTC stores a different string from one that stamps the browser's
+// own day. Hunting the clock for a zone that supplies that only exists for part of
+// every day, so the instant is fixed instead: the browser is pinned to
+// LOCAL_DAY_INSTANT in LOCAL_DAY_ZONE, which puts it on 2026-11-26 while UTC and the
+// server are on 2026-11-27. That separation is a property of the constant, so the
+// journey has the same witness at 09:00 as at 03:00 and never has to ask the hour's
+// permission. setFixedTime keeps timers running, so the debounced save still fires in
+// real time; only Date is pinned.
+const LOCAL_DAY_ZONE = 'Etc/GMT+12'
+const LOCAL_DAY_INSTANT = new Date(Date.UTC(2026, 10, 27, 8, 0, 0))
+const LOCAL_DAY = dateInZone(LOCAL_DAY_ZONE, LOCAL_DAY_INSTANT)
+const UTC_DAY_OF_LOCAL_DAY_INSTANT = dateInZone('UTC', LOCAL_DAY_INSTANT)
+const LOCAL_DAY_INDEX = appDayIndexInZone(LOCAL_DAY_ZONE, LOCAL_DAY_INSTANT)
 
 // ── database doors ────────────────────────────────────────────────────────────
 
@@ -372,17 +323,30 @@ async function expectRowValues(
   }
 }
 
+// Two claims, two values, one helper.
+//
+// `expectedStored` is what the row in workout_logs must hold; `expectedSent` is what
+// the last logWorkoutAction must have carried out of the browser. Since 0649766 the
+// Today page hands the server the rows exactly as typed and takes the folded shape
+// back from res.log.sets, so the two legitimately differ wherever typing produces
+// rows the server will collapse — a duplicate pair is sent as two rows and stored as
+// one carrying the sum. Everywhere else they are the same value, and the default
+// keeps those call sites asserting exactly what they asserted before the split.
+//
+// They stay two separate assertions on purpose: a journey that regressed in only one
+// of them must fail on only one of them.
 async function awaitStoredSets(
   session: TodaySession,
   exerciseId: number,
   date: string,
-  expected: StoredSet[],
+  expectedStored: StoredSet[],
+  expectedSent: StoredSet[] = expectedStored,
 ): Promise<void> {
   await expect
     .poll(() => storedSets(exerciseId, date), {
       message: `the save never reached workout_logs for exercise ${exerciseId} on ${date}`,
     })
-    .toEqual(expected)
+    .toEqual(expectedStored)
 
   const last = savesFor(session, exerciseId).at(-1)
   expect(
@@ -391,7 +355,11 @@ async function awaitStoredSets(
       `workout_logs for it on ${date} was not written by this keystroke`,
   ).toBeDefined()
   expect(last?.date, 'the save went to the date the page stamps').toBe(date)
-  expect(last?.sets).toEqual(expected)
+  expect(
+    last?.sets,
+    `the last logWorkoutAction sent for exercise ${exerciseId} on ${date} did not ` +
+      `carry the rows the page was asked to save`,
+  ).toEqual(expectedSent)
 }
 
 async function openDrawer(page: Page): Promise<void> {
@@ -468,8 +436,12 @@ test('two identical lines collapse into one line carrying the summed count', asy
     1,
   )
 
-  // The second line is gone: the keystroke that completed the duplicate pair
-  // folded it into the first, and the surviving line carries 3 + 3.
+  // This is the write-back, not the keystroke. The save the second line armed has
+  // answered, and `updateSets(exerciseId, () => stored)` (today/page.tsx:518) has
+  // replaced the two rows as typed with the server's folded answer — one line
+  // carrying 3 + 3. Nothing folded on the way out (the pair left the browser as two
+  // rows of 3, pinned below), and no row disappears before that answer arrives,
+  // which is the held-save journey at the foot of this file.
   await expect(rowIdsOf(page, exerciseId)).toHaveCount(1)
   await expectRowValues(page, exerciseId, 'Counted Collapse', {
     count: '6',
@@ -477,9 +449,21 @@ test('two identical lines collapse into one line carrying the summed count', asy
     reps: '5',
   })
 
-  await awaitStoredSets(session, exerciseId, BROWSER_LOCAL_DATE, [
-    { weight: 135, reps: 5, count: 6 },
-  ])
+  // The two claims this journey makes are not the same claim. What left the browser
+  // is the pair as typed — two rows of 3 — because since 0649766 the page folds
+  // nothing on the way out; what lands in workout_logs is the server's fold — one
+  // row of 6. Pinning one value against both would pin the page to a shape it
+  // deliberately stopped producing.
+  await awaitStoredSets(
+    session,
+    exerciseId,
+    BROWSER_LOCAL_DATE,
+    [{ weight: 135, reps: 5, count: 6 }],
+    [
+      { weight: 135, reps: 5, count: 3 },
+      { weight: 135, reps: 5, count: 3 },
+    ],
+  )
 
   expect(rowsFor(exerciseId, BROWSER_LOCAL_DATE)).toHaveLength(1)
 })
@@ -644,25 +628,14 @@ test('two cards typed inside one debounce window each write their own row', asyn
 })
 
 test.describe('the save lands on the local day', () => {
-  test.use({ timezoneId: DIVERGENT_ZONE })
+  test.use({ timezoneId: LOCAL_DAY_ZONE })
 
-  // This case only carries weight while three calendar days are in play at once:
-  // the browser's (DIVERGENT_ZONE), the server's, and UTC's. pickDivergentZone()
-  // picks a zone for which that is true at run time, so on a machine whose local
-  // hour already separates them the case is meaningful as written. To force the
-  // interesting hour on one that does not, run the suite near local midnight —
-  // e.g. `TZ=Asia/Tokyo npm run test:e2e` at 23:30 UTC, or hold the clock with
-  // `faketime '2026-11-28 23:30:00' npm run test:e2e` — and the routine seed
-  // below follows the emulated zone's weekday automatically.
   test('a set typed in a zone whose local day is not the UTC day is stored on that local day', async ({
     page,
   }) => {
-    expect(
-      DIVERGENT_LOCAL_DATE !== UTC_DATE && DIVERGENT_LOCAL_DATE !== MACHINE_LOCAL_DATE,
-      'the chosen zone must disagree with both the UTC day and the server day',
-    ).toBe(true)
+    await page.clock.setFixedTime(LOCAL_DAY_INSTANT)
 
-    const exerciseId = seedExerciseScheduledInZone('Counted Local Day', DIVERGENT_DAY_INDEX)
+    const exerciseId = seedExerciseScheduledInZone('Counted Local Day', LOCAL_DAY_INDEX)
 
     const session = await signInAsBruno(page)
 
@@ -672,18 +645,18 @@ test.describe('the save lands on the local day', () => {
       weight: '185',
       reps: '6',
     })
-    await awaitStoredSets(session, exerciseId, DIVERGENT_LOCAL_DATE, [
-      { weight: 185, reps: 6, count: 2 },
-    ])
+    await awaitStoredSets(session, exerciseId, LOCAL_DAY, [{ weight: 185, reps: 6, count: 2 }])
 
-    expect(rowsFor(exerciseId, DIVERGENT_LOCAL_DATE)).toHaveLength(1)
+    expect(rowsFor(exerciseId, LOCAL_DAY)).toHaveLength(1)
     expect(
-      rowsFor(exerciseId, UTC_DATE),
-      'a row on the UTC day means the page stamped the wrong clock',
+      rowsFor(exerciseId, UTC_DAY_OF_LOCAL_DAY_INSTANT),
+      `a row on ${UTC_DAY_OF_LOCAL_DAY_INSTANT} means the page stamped the UTC day of the ` +
+        `instant it was run at rather than the browser's own`,
     ).toHaveLength(0)
     expect(
       rowsFor(exerciseId, MACHINE_LOCAL_DATE),
-      'a row on the server day means the page stamped the server clock, not the browser',
+      `a row on ${MACHINE_LOCAL_DATE} means the page stamped the server's clock — the real ` +
+        `today — instead of the browser's pinned one`,
     ).toHaveLength(0)
   })
 })
@@ -952,4 +925,161 @@ test('emptying every line off a card deletes that day\'s row, and it stays gone 
     'a row came back for the emptied card once the page re-read the day, so the ' +
       'delete only moved the row out of view instead of off the day',
   ).toHaveLength(0)
+})
+
+// ── the save that has not answered yet ────────────────────────────────────────
+//
+// Every journey above lets its save answer, and the answer is what folds: since
+// 0649766 the page keeps the rows exactly as typed and only takes the collapsed
+// shape back from `res.log.sets` (today/page.tsx:517). So a journey that asks
+// whether a row survived the keystroke has to make that answer unable to arrive —
+// left to itself, Playwright's auto-wait races the round trip and the assertion
+// reports whichever side won.
+//
+// `page.route` is the only door that does this from the test side. A matched request
+// whose route is never settled reaches neither the server nor the page: the
+// write-back at :518 has nothing to write back, and the only thing left that could
+// remove a row is a fold inside `handleFieldChange` itself — which is the behaviour
+// 0649766 removed and the one this journey exists to catch if it comes back.
+// Everything that is not this exercise's save is handed straight back with
+// `continue()`, the pre-fill included, since it POSTs to the same URL.
+
+const TODAY_PATHS = new Set(['/today', '/today/'])
+
+interface HeldSave {
+  route: Route
+  sent: SentSave
+}
+
+async function holdSavesFor(
+  page: Page,
+  exerciseId: number,
+): Promise<{ held: HeldSave[]; release(): Promise<void> }> {
+  const origin = new URL(BASE_URL).origin
+  const matcher = (url: URL) => url.origin === origin && TODAY_PATHS.has(url.pathname)
+  const held: HeldSave[] = []
+
+  const handler = (route: Route) => {
+    const sent = saveOf(route.request())
+    if (sent === null || sent.exerciseId !== exerciseId) {
+      void route.continue().catch(() => undefined)
+      return
+    }
+
+    held.push({ route, sent })
+  }
+
+  await page.route(matcher, handler)
+
+  return {
+    held,
+    async release() {
+      await page.unroute(matcher, handler)
+      await Promise.all(
+        held.map((entry) => entry.route.abort().catch(() => undefined)),
+      )
+    },
+  }
+}
+
+test('three identical lines stay on the card while the save they armed is still in flight', async ({
+  page,
+}) => {
+  // One whole debounce window is spent waiting for the held save to go out, on top
+  // of the mount pre-fill. The suite default is one window's floor.
+  test.setTimeout(60_000)
+
+  const exerciseId = seedExerciseScheduledToday('Counted Held Save')
+  // The pair arrives from the pre-fill, because that is the only way two rows
+  // describing the same work can be on screen at the same moment: type the second
+  // one and the save it arms folds them before a third could ever be added.
+  seedSavedSet(exerciseId, MACHINE_LOCAL_DATE, [
+    { id: 'held-save-line-one', weight: 100, reps: 5, count: 3 },
+    { id: 'held-save-line-two', weight: 100, reps: 5, count: 3 },
+  ])
+
+  const session = await signInAsBruno(page)
+
+  await expect(cardOf(page, exerciseId)).toBeVisible()
+  await awaitMountPrefill(session)
+  await awaitQuietCard(session, exerciseId, 2)
+
+  const identical: RowValues = { count: '3', weight: '100', reps: '5' }
+  await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 0)
+  await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 1)
+
+  // Installed before the add click: that click arms a save of its own, and had it
+  // answered the pair would have folded while the third line was still blank.
+  const saves = await holdSavesFor(page, exerciseId)
+
+  try {
+    await addButtonOf(page, exerciseId).click()
+    await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
+
+    // Typed by hand rather than through `typeSet`, which ends in `awaitQuietCard` —
+    // and waiting for `SAVING...` to clear is waiting for the very save this
+    // journey is holding back. SET, LB, REPS, so the keystroke that makes the line
+    // collapsible is the last one and no fold rewrite lands on a field mid-burst.
+    //
+    // The count is re-asserted after every single keystroke, not once at the end.
+    // The two pre-filled lines are collapsible before a finger touches anything, so
+    // the fold this journey exists to catch answers to the first keystroke of the
+    // third line, not the last: it takes the pair down to one line of 3 + 3 while
+    // the half-typed line is still blank. Asserting only after the burst would then
+    // spend its time on the next `fill`, which is auto-waiting for a row index that
+    // no longer exists, and the fold would arrive as a test timeout instead of a
+    // row count.
+    for (const field of ['count', 'weight', 'reps'] as const) {
+      await inputOf(page, exerciseId, 'Counted Held Save', field, 2).fill(identical[field])
+      await expect(rowIdsOf(page, exerciseId), `${field} removed a line`).toHaveCount(3)
+    }
+
+    await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 0)
+    await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 1)
+    await expectRowValues(page, exerciseId, 'Counted Held Save', identical, 2)
+
+    await expect
+      .poll(() => saves.held.length, {
+        message:
+          `the third line armed no logWorkoutAction for exercise ${exerciseId} inside one ` +
+          `debounce window, so nothing was ever in flight and the rows below prove only ` +
+          `that no save was attempted`,
+        timeout: 9_000,
+      })
+      .toBeGreaterThan(0)
+
+    // The card still says it is saving: the request left and has not come back,
+    // which is what separates this from a journey that merely typed quickly.
+    await expect(cardOf(page, exerciseId).getByText('SAVING...', { exact: true })).toBeVisible()
+
+    expect(
+      saves.held.at(-1)?.sent.sets,
+      'the rows that left the browser are not the rows on the card, so something folded ' +
+        'them on the way out',
+    ).toEqual([
+      { weight: 100, reps: 5, count: 3 },
+      { weight: 100, reps: 5, count: 3 },
+      { weight: 100, reps: 5, count: 3 },
+    ])
+
+    // Still three, now that the save is demonstrably on the wire and unanswered.
+    await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
+    for (const index of [0, 1, 2]) {
+      await expectRowValues(page, exerciseId, 'Counted Held Save', identical, index)
+    }
+
+    // And the day still holds the pair the pre-fill handed over. The fold belongs to
+    // the server, and the server never saw this request — so the write-back that
+    // would have replaced these three rows was never free to run.
+    expect(
+      storedSets(exerciseId, BROWSER_LOCAL_DATE),
+      'the withheld save reached workout_logs, so the folded write-back was free to run ' +
+        'and the three rows above were never held against an answer',
+    ).toEqual([
+      { weight: 100, reps: 5, count: 3 },
+      { weight: 100, reps: 5, count: 3 },
+    ])
+  } finally {
+    await saves.release()
+  }
 })
