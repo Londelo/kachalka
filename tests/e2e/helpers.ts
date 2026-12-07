@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+import { getE2eBaseUrl } from './e2e-config'
+
 export type DrawerTab = 'WORKOUT' | 'HISTORY' | 'PROGRESS' | 'PLAN'
 
 export async function loginAsUserId(page: Page, userId: number | string): Promise<void> {
@@ -7,7 +9,7 @@ export async function loginAsUserId(page: Page, userId: number | string): Promis
     {
       name: 'kachalka.userId',
       value: String(userId),
-      url: 'http://localhost:3111',
+      url: getE2eBaseUrl(),
     },
   ])
 }
