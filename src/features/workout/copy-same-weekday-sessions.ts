@@ -25,7 +25,7 @@ export type CopySameWeekdaySessionsResult = {
   skippedNoSource: number[]
 }
 
-function survivingLines(storedSets: WorkoutSet[]): CollapsibleSet[] {
+function selectSurvivingLines(storedSets: WorkoutSet[]): CollapsibleSet[] {
   const lines: CollapsibleSet[] = []
 
   for (const line of storedSets) {
@@ -83,7 +83,7 @@ export function copySameWeekdaySessionsUseCase(
         }
 
         const folded = collapseSetFigures(
-          survivingLines(Array.isArray(source.sets) ? source.sets : []),
+          selectSurvivingLines(Array.isArray(source.sets) ? source.sets : []),
         )
 
         if (folded.length === 0) {
