@@ -3,7 +3,6 @@ import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { and, eq } from 'drizzle-orm'
 import * as schema from '@/db/schema'
 import type { ClearedDay } from './cleared-day'
-import { createClearedDayKey } from './cleared-day'
 import type { ClearedDayRepository } from './cleared-day-repository'
 
 function unwrap<T>(value: unknown): T {
@@ -43,25 +42,21 @@ export function createSqliteClearedDayRepository(db: ReturnType<typeof Database>
 
   return {
     find(userId: number, date: string): ClearedDay | undefined {
-      const key = createClearedDayKey(userId, date)
-
-      const row = selectRow(key.userId, key.date)
+      const row = selectRow(userId, date)
       if (!row) return undefined
       return mapRowToClearedDay(row)
     },
 
     mark(userId: number, date: string): ClearedDay {
-      const key = createClearedDayKey(userId, date)
-
       queryDb
         .insert(schema.clearedDays)
-        .values({ userId: key.userId, date: key.date })
+        .values({ userId, date })
         .onConflictDoNothing({
           target: [schema.clearedDays.userId, schema.clearedDays.date],
         })
         .run()
 
-      const row = selectRow(key.userId, key.date)
+      const row = selectRow(userId, date)
       if (!row) {
         throw new Error('cleared day row missing after mark')
       }
@@ -69,14 +64,12 @@ export function createSqliteClearedDayRepository(db: ReturnType<typeof Database>
     },
 
     unmark(userId: number, date: string): void {
-      const key = createClearedDayKey(userId, date)
-
       queryDb
         .delete(schema.clearedDays)
         .where(
           and(
-            eq(schema.clearedDays.userId, key.userId),
-            eq(schema.clearedDays.date, key.date),
+            eq(schema.clearedDays.userId, userId),
+            eq(schema.clearedDays.date, date),
           ),
         )
         .run()
