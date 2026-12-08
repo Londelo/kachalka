@@ -129,12 +129,14 @@ export async function copyTodaySessionsAction(
     const workoutRepo = createSqliteWorkoutRepository(db)
     const routineRepo = createSqliteRoutineRepository(db)
     const exerciseRepo = createSqliteExerciseRepository(db)
+    const clearedDayRepo = createSqliteClearedDayRepository(db)
     const now = new Date()
     const useCase = copySameWeekdaySessionsUseCase(
       routineRepo,
       workoutRepo,
       exerciseRepo,
       generateId,
+      clearedDayRepo,
     )
     const { copied } = useCase.execute(userId, now)
     return { success: true, copied }
