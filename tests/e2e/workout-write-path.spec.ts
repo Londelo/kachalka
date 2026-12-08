@@ -703,6 +703,8 @@ async function signInAs(page: Page, userId: number): Promise<WitnessedSession> {
     })
   })
 
+  await page.goto(`${BASE_URL}/today`)
+
   return session
 }
 
@@ -761,6 +763,11 @@ async function typeSetForStranger(
 test('the save is written for the commander holding the saved choice, not for the seeded one', async ({
   page,
 }) => {
+  // A cold compile of /today, the mount effect's three awaited actions, one full
+  // 5000 ms debounce window and two database polls. The suite default is one
+  // window's floor with nothing else counted.
+  test.setTimeout(60_000)
+
   const commander = seedCommander('Write Path Stranger')
   const strangerExercise = seedExerciseScheduledFor(commander, 'Stranger Squad Press')
   // Bruno keeps a card scheduled on the same day so the id on the wire cannot be
