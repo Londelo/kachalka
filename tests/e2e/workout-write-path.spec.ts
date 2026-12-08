@@ -5,7 +5,7 @@ import { getTodayLocalDate, jsDayToAppIndex } from '@/shared/utils/date'
 
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
 import { getE2eBaseUrl } from './e2e-config'
-import { loginAsBruno } from './helpers'
+import { loginAsBruno, loginAsUserId } from './helpers'
 
 const BASE_URL = getE2eBaseUrl()
 
@@ -601,4 +601,221 @@ test('a rejected save surfaces on the card and writes no row', async ({ page }) 
 
   expect(rowsFor(exerciseC)).toHaveLength(0)
   expect(storedSets(exerciseC)).toBeNull()
+})
+
+// ── whose id the save carries ─────────────────────────────────────────────────
+//
+// Every case above signs in as Bruno, whose id is 1, so four numbers that ought
+// to be causally linked are numerically identical: the value in the
+// kachalka.userId cookie, the id resolveCommander hands CommanderProvider
+// (src/app/layout.tsx:24-43), the id useCommanderId hands the page
+// (src/app/today/page.tsx:215), and the user_id the row lands under. A page that
+// passed a literal 1 to logWorkoutAction instead of the id it read out of the
+// context would keep all seven green, and so would one that never left the
+// provider. The unit spec cannot close this either — it mocks the action module
+// outright, so the id stops at the feature's edge.
+//
+// Only a commander who is not 1 separates the two pages, and only the browser
+// reaches the layout half of the chain: cookie -> resolveCommander ->
+// CommanderProvider -> useCommanderId -> logWorkoutAction -> workout_logs.user_id.
+
+function seedCommander(name: string): number {
+  return Number(
+    db
+      .prepare(
+        "INSERT INTO users (name, created_at, is_active) VALUES (?, CAST(strftime('%s','now') AS INTEGER), 1)",
+      )
+      .run(name).lastInsertRowid,
+  )
+}
+
+function seedExerciseScheduledFor(userId: number, name: string): number {
+  const exerciseId = Number(
+    db.prepare('INSERT INTO exercises (name, user_id) VALUES (?, ?)').run(name, userId)
+      .lastInsertRowid,
+  )
+  db.prepare('INSERT INTO user_routines (user_id, exercise_id, day_of_week) VALUES (?, ?, ?)').run(
+    userId,
+    exerciseId,
+    routineDay(),
+  )
+  return exerciseId
+}
+
+function rowsOwnedBy(userId: number): { id: number; sets: unknown }[] {
+  return db.prepare('SELECT id, sets FROM workout_logs WHERE user_id = ?').all(userId) as {
+    id: number
+    sets: unknown
+  }[]
+}
+
+interface PostedCall {
+  length: number
+  args: unknown[]
+}
+
+interface WitnessedSession extends TodaySession {
+  calls: PostedCall[]
+}
+
+async function signInAs(page: Page, userId: number): Promise<WitnessedSession> {
+  await loginAsUserId(page, userId)
+
+  // Exactly one saved choice and it is this commander's: the page is being asked
+  // to identify itself to the server the way a person who picked themselves does,
+  // not left anonymous and bounced (tests/e2e/unidentified-commander-bounce.spec.ts).
+  const saved = (await page.context().cookies(BASE_URL))
+    .filter((cookie) => cookie.name === 'kachalka.userId')
+    .map((cookie) => cookie.value)
+  expect(saved, 'the browser must hold exactly one saved choice').toHaveLength(1)
+  expect(saved[0], 'the saved choice must be this commander, not the seeded one').toBe(
+    String(userId),
+  )
+
+  const session: WitnessedSession = {
+    page,
+    saves: [],
+    prefillResponses: [],
+    calls: [],
+  }
+
+  // Armed before the navigation, as every session here does: the mount effect
+  // fires the moment the page hydrates.
+  page.on('request', (request) => {
+    const args = actionArgsOf(request)
+    if (args === null) return
+
+    session.calls.push({ length: args.length, args })
+
+    if (args[0] !== userId) return
+    const [, exerciseId, date, sets] = args
+    if (typeof exerciseId !== 'number' || typeof date !== 'string' || !Array.isArray(sets)) {
+      return
+    }
+    session.saves.push({
+      exerciseId,
+      date,
+      sets: (sets as StoredSet[]).map((set) => ({
+        weight: set.weight,
+        reps: set.reps,
+        count: set.count,
+      })),
+    })
+  })
+
+  return session
+}
+
+// The pre-fill the keystrokes have to wait for is getTodayWorkoutsAction, and
+// arity alone cannot name it here: copyTodaySessionsAction(userId) is also a
+// single-argument call carrying the same id (today/page.tsx:260,:276), so the
+// file's isWorkoutsPrefill would accept the copy response as the pre-fill. Order
+// does separate them — the copy is awaited before the exercises call and the
+// workouts call is awaited after it — so the pre-fill is the one-argument call
+// that lands AFTER the two-argument exercises call.
+async function awaitWorkoutsPrefill(session: WitnessedSession): Promise<void> {
+  await expect
+    .poll(
+      () => {
+        const exercisesAt = session.calls.findIndex((call) => call.length === 2)
+        if (exercisesAt === -1) return 0
+        return session.calls.slice(exercisesAt + 1).filter((call) => call.length === 1).length
+      },
+      {
+        message:
+          'getTodayWorkoutsAction never answered after getTodayExercisesAction, so the bare ' +
+          'setExerciseSets in the mount effect is still unapplied and a keystroke typed now ' +
+          'would be silently discarded',
+      },
+    )
+    .toBeGreaterThan(0)
+
+  await drainPageMainThread(session.page)
+}
+
+async function typeSetForStranger(
+  session: WitnessedSession,
+  exerciseId: number,
+  exerciseName: string,
+  weight: number,
+  reps: number,
+  count: number,
+): Promise<void> {
+  const { page } = session
+
+  await awaitWorkoutsPrefill(session)
+  await awaitQuietCard(session, exerciseId, exerciseName)
+
+  const fields = [
+    [weightInputOf(page, exerciseId, exerciseName), String(weight)],
+    [repsInputOf(page, exerciseId, exerciseName), String(reps)],
+    [countInputOf(page, exerciseId, exerciseName), String(count)],
+  ] as const
+
+  for (const [field, value] of fields) {
+    await field.fill(value)
+    await expect(field).toHaveValue(value)
+  }
+}
+
+test('the save is written for the commander holding the saved choice, not for the seeded one', async ({
+  page,
+}) => {
+  const commander = seedCommander('Write Path Stranger')
+  const strangerExercise = seedExerciseScheduledFor(commander, 'Stranger Squad Press')
+  // Bruno keeps a card scheduled on the same day so the id on the wire cannot be
+  // "the first user in the table" or "the only exercise the page could see": two
+  // commanders are scheduled different exercises and each must reach only its own.
+  const brunoExercise = seedExerciseScheduledToday('Write Path Alpha')
+
+  expect(
+    commander,
+    'a second commander that lands on id 1 proves nothing this file does not already prove',
+  ).not.toBe(BRUNO_USER_ID)
+
+  const session = await signInAs(page, commander)
+
+  // Not bounced, and looking at their own day: the layout resolved the saved
+  // choice, seeded the real CommanderProvider with it, and the page read that id
+  // back out to ask for the day's exercises.
+  await expect(page).toHaveURL(/\/today$/)
+  await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible()
+  await expect(cardFor(page, strangerExercise)).toBeVisible()
+  await expect(cardFor(page, brunoExercise)).toHaveCount(0)
+
+  await typeSetForStranger(session, strangerExercise, 'Stranger Squad Press', 135, 5, 2)
+
+  await expect
+    .poll(() => session.saves.length, {
+      message: 'no logWorkoutAction carrying this commander ever left the page',
+    })
+    .toBe(1)
+
+  // The burst is one write, and it is the stranger's: nothing under the seeded
+  // commander's name left the page, which is what a page reading a constant
+  // rather than the context would have produced.
+  const underBruno = session.calls.filter(
+    (call) => call.length === 4 && call.args[0] === BRUNO_USER_ID,
+  )
+  expect(underBruno, 'a save under the other commander means the page ignored the context').toEqual(
+    []
+  )
+
+  const [sent] = session.saves
+  expect(sent.exerciseId).toBe(strangerExercise)
+  expect(sent.date, 'the save went to the date the page stores under').toBe(storedDate())
+  expect(sent.sets).toEqual([{ weight: 135, reps: 5, count: 2 }])
+
+  await expect
+    .poll(() => rowsOwnedBy(commander).length, {
+      message: `the stranger's save never reached workout_logs on ${storedDate()}`,
+    })
+    .toBe(1)
+
+  const [row] = rowsOwnedBy(commander)
+  expect(parseSets(row.sets)).toEqual([{ weight: 135, reps: 5, count: 2 }])
+  expect(
+    rowsOwnedBy(BRUNO_USER_ID),
+    'the seeded commander holds a row nobody typed for them',
+  ).toHaveLength(0)
 })
