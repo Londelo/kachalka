@@ -901,13 +901,18 @@ vi.mock('@/features/workout/copy-same-weekday-sessions', () => ({
 }))
 
 // copyTodaySessionsAction is the imperative shell of the same-weekday copy: it opens the database,
-// wires the three repositories and the id generator into the use case, hands execute the caller's id
+// wires the four repositories and the id generator into the use case, hands execute the caller's id
 // plus one server-side Date, and translates the outcome into this file's { success, … } union. What
-// it decides — which session is copied, which lines survive validateSet, how counts fold — is pinned
-// by tests/unit/features/workout/copy-same-weekday-sessions.spec.ts and is stubbed away here on
+// it decides — which session is copied, which lines survive validateSet, how counts fold, whether a
+// cleared day is re-filled — is pinned by
+// tests/unit/features/workout/copy-same-weekday-sessions.spec.ts and is stubbed away here on
 // purpose, so the two specs never assert the same thing. Pinned here is only the shell's own
-// encapsulation: injection order, the one-clock argument, and the error translation that must never
-// let a rejection reach the browser.
+// encapsulation: that all four repositories are built from the one handle, the full five-argument
+// injection order, the one-clock argument, and the error translation that must never let a rejection
+// reach the browser. The fifth argument is pinned here and nowhere else: the use case declares
+// clearedDayRepo as OPTIONAL, so a shell that stops handing it over still type-checks, and the guard
+// it feeds silently degrades to "never cleared". copy-same-weekday-sessions.spec.ts builds the use
+// case by hand and always supplies the repository, so only this shell spec can catch the omission.
 describe('copyTodaySessionsAction', () => {
   const CALLER_USER_ID = 41
 
@@ -923,11 +928,13 @@ describe('copyTodaySessionsAction', () => {
     const mod = await import('@/features/workout/workout-server-actions')
     const useCaseModule = await import('@/features/workout/copy-same-weekday-sessions')
     const repoModule = await import('@/features/exercise/exercise-repo-impl')
+    const clearedDayRepoModule = await import('@/features/workout/cleared-day-repo-impl')
     const idModule = await import('@/shared/utils/id')
     return {
       action: mod.copyTodaySessionsAction,
       useCaseFactory: vi.mocked(useCaseModule.copySameWeekdaySessionsUseCase),
       exerciseRepoFactory: vi.mocked(repoModule.createSqliteExerciseRepository),
+      clearedDayRepoFactory: vi.mocked(clearedDayRepoModule.createSqliteClearedDayRepository),
       generateId: idModule.generateId,
     }
   }
@@ -954,45 +961,82 @@ describe('copyTodaySessionsAction', () => {
     expect('error' in result).toBe(false)
   })
 
-  it('builds all three repositories from the one database singleton, each exactly once', async () => {
-    const { action, exerciseRepoFactory } = await loadAction()
+  // Four, not three: the cleared-day repository the copy's guard reads is built by this shell too,
+  // and a case that counted only three would let a shell that never builds it — or builds it and
+  // drops it on the floor — pass. Every one of the four must come from the ONE handle: a second
+  // getDatabase() would be a second connection, and the cleared-day read would not share the
+  // transaction scope of the writes it gates.
+  it('builds all four repositories from the one database singleton, each exactly once', async () => {
+    const { action, exerciseRepoFactory, clearedDayRepoFactory } = await loadAction()
 
     await action(CALLER_USER_ID)
 
-    const { createSqliteWorkoutRepository } = await import('@/features/workout/workout-repo-impl')
-    const { createSqliteRoutineRepository } = await import('@/features/routine/routine-repo-impl')
+    const workoutModule = await import('@/features/workout/workout-repo-impl')
+    const routineModule = await import('@/features/routine/routine-repo-impl')
+    const workoutRepoFactory = vi.mocked(workoutModule.createSqliteWorkoutRepository)
+    const routineRepoFactory = vi.mocked(routineModule.createSqliteRoutineRepository)
 
-    expect(createSqliteWorkoutRepository).toHaveBeenCalledTimes(1)
-    expect(createSqliteRoutineRepository).toHaveBeenCalledTimes(1)
+    expect(workoutRepoFactory).toHaveBeenCalledTimes(1)
+    expect(routineRepoFactory).toHaveBeenCalledTimes(1)
     expect(exerciseRepoFactory).toHaveBeenCalledTimes(1)
-    expect(createSqliteWorkoutRepository).toHaveBeenCalledWith(mockDb)
-    expect(createSqliteRoutineRepository).toHaveBeenCalledWith(mockDb)
+    expect(clearedDayRepoFactory).toHaveBeenCalledTimes(1)
+    expect(workoutRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(routineRepoFactory).toHaveBeenCalledWith(mockDb)
     expect(exerciseRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(clearedDayRepoFactory).toHaveBeenCalledWith(mockDb)
+
+    // Identity across all four, not just each against the fixture: `toHaveBeenCalledWith(mockDb)`
+    // compares four times against one shared object, so it is the pairwise `.toBe` that says the
+    // handle the cleared-day factory got IS the handle the workout factory got.
+    const workoutHandle = workoutRepoFactory.mock.calls[0][0]
+    expect(routineRepoFactory.mock.calls[0][0]).toBe(workoutHandle)
+    expect(exerciseRepoFactory.mock.calls[0][0]).toBe(workoutHandle)
+    expect(clearedDayRepoFactory.mock.calls[0][0]).toBe(workoutHandle)
   })
 
-  it('injects the repositories into the use case as (routine, workout, exercise) — routine first', async () => {
-    const { action, useCaseFactory } = await loadAction()
-
-    await action(CALLER_USER_ID)
-
-    expect(useCaseFactory).toHaveBeenCalledTimes(1)
-    const [first, second, third] = useCaseFactory.mock.calls[0]
-    expect(first).toBe(mockRoutineRepo)
-    expect(second).toBe(mockWorkoutRepo)
-    expect(third).toBe(mockExerciseRepo)
-  })
-
-  it('injects generateId itself as the fourth argument, and calling it mints lowercase hex', async () => {
+  // The whole tuple, not its first three. Routine, workout and exercise are three structurally
+  // different repository objects, so a swap among them is caught by name — but the arguments past
+  // `third` are the ones that were never read, and an absent fifth was indistinguishable from a
+  // correct one. Pinning all five is what makes a dropped or swapped tail red here rather than only
+  // in a browser run.
+  it('injects the five arguments into the use case in the order (routine, workout, exercise, generateId, clearedDayRepo)', async () => {
     const { action, useCaseFactory, generateId } = await loadAction()
 
     await action(CALLER_USER_ID)
 
-    const injected = useCaseFactory.mock.calls[0][3]
+    expect(useCaseFactory).toHaveBeenCalledTimes(1)
+    const [first, second, third, fourth, fifth] = useCaseFactory.mock.calls[0]
+    expect(first).toBe(mockRoutineRepo)
+    expect(second).toBe(mockWorkoutRepo)
+    expect(third).toBe(mockExerciseRepo)
+    expect(fourth).toBe(generateId)
+    expect(fifth).toBe(mockClearedDayRepo)
+  })
+
+  // The arity claim, now five. Because the use case's fifth parameter is declared optional, arity is
+  // the ONLY thing that can notice the shell stopped passing it: nothing else in the type system or
+  // in this file would have. The fifth argument must also be the very object
+  // createSqliteClearedDayRepository returned — tying it to the factory's own output rather than to
+  // the fixture alone is what rejects a stand-in, and it is the assertion that turns red the moment
+  // the fifth argument is deleted from the shell.
+  it('injects exactly five arguments — generateId itself fourth, minting lowercase hex, and the cleared-day repository the factory built fifth', async () => {
+    const { action, useCaseFactory, generateId, clearedDayRepoFactory } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const args = useCaseFactory.mock.calls[0]
+    expect(args).toHaveLength(5)
+
+    const injected = args[3]
     expect(injected).toBe(generateId)
 
     const minted = injected!()
     expect(typeof minted).toBe('string')
     expect(minted).toMatch(/^[0-9a-f]+$/)
+
+    const builtClearedDayRepo = clearedDayRepoFactory.mock.results[0]?.value
+    expect(builtClearedDayRepo).toBe(mockClearedDayRepo)
+    expect(args[4]).toBe(builtClearedDayRepo)
   })
 
   it('calls execute exactly once with (userId, a Date) and nothing more', async () => {
