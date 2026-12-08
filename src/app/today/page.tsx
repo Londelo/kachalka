@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction, copyTodaySessionsAction } from '@/features/workout/workout-server-actions'
+import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction, copyTodaySessionsAction, clearTodayAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
 import type { SetDraft, SetDraftField } from '@/app/today/set-draft'
@@ -220,6 +220,9 @@ export default function TodayPage() {
   const [exerciseSets, setExerciseSets] = useState<Map<number, SetDraft[]>>(new Map())
   const [savingExercises, setSavingExercises] = useState<Set<number>>(new Set())
   const [errors, setErrors] = useState<Map<number, string>>(new Map())
+  const [clearing, setClearing] = useState(false)
+  const [clearError, setClearError] = useState<string | null>(null)
+  const [clearedAnnouncement, setClearedAnnouncement] = useState<string | null>(null)
   const exerciseSetsRef = useRef<Map<number, SetDraft[]>>(new Map())
   // Keep ref in sync with state so debounced callbacks always read fresh data
   exerciseSetsRef.current = exerciseSets
@@ -495,6 +498,39 @@ export default function TodayPage() {
     })
   }
 
+  async function handleClearToday(): Promise<void> {
+    if (userId === null || clearing) return
+
+    setClearing(true)
+    setClearError(null)
+    start('clear-today')
+
+    try {
+      scheduler.clearAll()
+
+      const res = await clearTodayAction(userId, getTodayLocalDate())
+
+      if (res.success) {
+        const cleared = new Map<number, SetDraft[]>()
+        for (const exercise of exercises) {
+          cleared.set(exercise.exerciseId, [])
+        }
+        setExerciseSets(cleared)
+        setSavingExercises(new Set())
+        setErrors(new Map())
+        savedLogIdsRef.current.clear()
+
+        const count = res.deletedCount ?? 0
+        setClearedAnnouncement(`Cleared ${count} session${count === 1 ? '' : 's'} for today.`)
+      } else {
+        setClearError(res.error ?? 'Failed to clear today')
+      }
+    } finally {
+      setClearing(false)
+      end('clear-today')
+    }
+  }
+
   if (loading) {
     return (
       <main className="mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-[24px] pb-[24px]">
@@ -545,6 +581,42 @@ export default function TodayPage() {
                 />
               )
             })}
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleClearToday()
+              }}
+              disabled={clearing}
+              aria-disabled={clearing}
+              aria-busy={clearing}
+              className={`mt-8 w-full border-4 border-on-surface bg-error p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press${clearing ? ' opacity-60' : ''}`}
+              id="clear-today-button"
+              data-id="clear-today-button"
+            >
+              CLEAR TODAY
+            </button>
+
+            {clearError && (
+              <p
+                className="mt-2 font-label-bold text-label-bold text-error"
+                role="alert"
+                id="clear-today-error"
+                data-id="clear-today-error"
+              >
+                {clearError}
+              </p>
+            )}
+
+            <p
+              className="mt-2 font-label-mono text-label-mono text-secondary"
+              role="status"
+              aria-live="polite"
+              id="clear-today-announcement"
+              data-id="clear-today-announcement"
+            >
+              {clearedAnnouncement ?? ''}
+            </p>
           </div>
         )}
       </main>
