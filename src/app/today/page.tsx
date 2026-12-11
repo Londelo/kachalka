@@ -227,6 +227,7 @@ export default function TodayPage() {
   // Keep ref in sync with state so debounced callbacks always read fresh data
   exerciseSetsRef.current = exerciseSets
   const savedLogIdsRef = useRef<Map<number, number>>(new Map())
+  const inFlightRef = useRef<Map<number, Promise<void>>>(new Map())
   const copyRanRef = useRef(false)
 
   const schedulerRef = useRef<ReturnType<typeof createSaveScheduler> | null>(null)
@@ -463,18 +464,26 @@ export default function TodayPage() {
     await refreshExercises(userId)
   }
 
+  function scheduleSave(exerciseId: number): void {
+    scheduler.schedule(exerciseId, () => {
+      const save = saveExercise(exerciseId)
+      inFlightRef.current.set(exerciseId, save)
+      void save.finally(() => {
+        if (inFlightRef.current.get(exerciseId) === save) {
+          inFlightRef.current.delete(exerciseId)
+        }
+      })
+    })
+  }
+
   function handleAddSet(exerciseId: number): void {
     updateSets(exerciseId, (prev) => [...prev, createBlankSetDraft()])
-    scheduler.schedule(exerciseId, () => {
-      void saveExercise(exerciseId)
-    })
+    scheduleSave(exerciseId)
   }
 
   function handleRemoveSet(exerciseId: number, index: number): void {
     updateSets(exerciseId, (prev) => prev.filter((_, i) => i !== index))
-    scheduler.schedule(exerciseId, () => {
-      void saveExercise(exerciseId)
-    })
+    scheduleSave(exerciseId)
   }
 
   function handleFieldChange(exerciseId: number, index: number, field: SetDraftField, raw: string): void {
@@ -493,9 +502,7 @@ export default function TodayPage() {
       return updated
     })
 
-    scheduler.schedule(exerciseId, () => {
-      void saveExercise(exerciseId)
-    })
+    scheduleSave(exerciseId)
   }
 
   async function handleClearToday(): Promise<void> {
@@ -507,6 +514,7 @@ export default function TodayPage() {
 
     try {
       scheduler.clearAll()
+      await Promise.allSettled([...inFlightRef.current.values()])
 
       const res = await clearTodayAction(userId, getTodayLocalDate())
 
