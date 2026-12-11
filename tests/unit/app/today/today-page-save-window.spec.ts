@@ -65,8 +65,6 @@ async function advance(ms: number): Promise<void> {
 }
 
 async function openTodayPage(): Promise<void> {
-  document.cookie = `kachalka.userId=${USER_ID}`
-
   // Mounted the way the root layout mounts it: the real CommanderProvider, so
   // the id below is one the page read from the real context, not one this spec
   // handed to a stub of the hook the page itself calls.
