@@ -153,7 +153,7 @@ function wire(harness: Harness = {}) {
   const createSetId = makeSetId()
   const now = harness.now ?? SATURDAY
   const userId = harness.userId ?? USER
-  const clearedDayRepo = harness.marker ? makeClearedDayRepo(harness.marker) : undefined
+  const clearedDayRepo = makeClearedDayRepo(harness.marker ?? { kind: 'absent' })
 
   const created: Omit<WorkoutLog, 'id' | 'createdAt' | 'updatedAt'>[] = []
 
