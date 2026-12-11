@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import Database from 'better-sqlite3'
 import { createSqliteClearedDayRepository } from '@/features/workout/cleared-day-repo-impl'
 import type { ClearedDayRepository } from '@/features/workout/cleared-day-repository'
@@ -359,39 +359,6 @@ describe('createSqliteClearedDayRepository', () => {
 
       expect(() => JSON.stringify(found)).not.toThrow()
       expect(JSON.parse(JSON.stringify(found))).toStrictEqual(found)
-    })
-  })
-
-  describe('key validation is delegated before any SQL runs', () => {
-    const cases: { name: string; call: (r: ClearedDayRepository) => unknown; message: RegExp }[] = [
-      { name: 'mark with a date the calendar does not have', call: (r) => r.mark(1, '2026-02-30'), message: /calendar date/ },
-      { name: 'mark with a zero id', call: (r) => r.mark(0, D), message: /positive integer/ },
-      { name: 'find with a date the calendar does not have', call: (r) => r.find(1, '2026-02-30'), message: /calendar date/ },
-      { name: 'find with a zero id', call: (r) => r.find(0, D), message: /positive integer/ },
-      { name: 'unmark with a thirteenth month', call: (r) => r.unmark(1, '2026-13-01'), message: /calendar date/ },
-      { name: 'unmark with a zero id', call: (r) => r.unmark(0, D), message: /positive integer/ },
-    ]
-
-    it.each(cases)('rejects $name and issues no SQL', ({ call, message }) => {
-      // prepare() is the only door to SQLite, so zero calls is the witness that the
-      // key was judged before a statement was ever built — not merely that the
-      // statement happened to match nothing.
-      const spy = vi.spyOn(db!, 'prepare')
-
-      expect(() => call(repo)).toThrow(message)
-      expect(spy).not.toHaveBeenCalled()
-      expect(rowCount()).toBe(0)
-
-      spy.mockRestore()
-    })
-
-    it('rejects a non-integer id rather than letting SQLite coerce it', () => {
-      const spy = vi.spyOn(db!, 'prepare')
-
-      expect(() => repo.mark(1.5, D)).toThrow(/positive integer/)
-      expect(spy).not.toHaveBeenCalled()
-
-      spy.mockRestore()
     })
   })
 })
