@@ -13,23 +13,6 @@ const MIGRATIONS_DIRECTORY = path.join('src', 'db', 'migrations')
 export const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs', 'cleared_days']
 const WIPE_ORDER = ['cleared_days', 'workout_logs', 'user_routines', 'exercises', 'users']
 
-const MIGRATIONS: { file: string; creates: string[] }[] = [
-  {
-    file: '0000_square_shadowcat.sql',
-    creates: ['users', 'exercises', 'user_routines', 'workout_logs'],
-  },
-  {
-    file: '0001_init.sql',
-    creates: ['users', 'exercises', 'user_routines', 'workout_logs'],
-  },
-  { file: '0002_cleared_days.sql', creates: ['cleared_days'] },
-]
-
-function alreadyApplied(file: string, tableNames: string[]): boolean {
-  const migration = MIGRATIONS.find((m) => m.file === file)
-  return migration !== undefined && migration.creates.every((t) => tableNames.includes(t))
-}
-
 export function openE2eDatabase(checkoutRoot: string = process.cwd()): E2eDatabase {
   const dbPath = path.join(path.resolve(checkoutRoot), DATA_DIRECTORY, DATABASE_FILENAME)
 
