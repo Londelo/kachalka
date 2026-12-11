@@ -5,7 +5,7 @@ import { getTodayLocalDate, jsDayToAppIndex } from '@/shared/utils/date'
 
 import { ensureSchema, openE2eDatabase, wipeE2eData } from '../harness/e2e-database'
 import { getE2eBaseUrl } from './e2e-config'
-import { loginAsBruno, loginAsUserId } from './helpers'
+import { loginAsUserId } from './helpers'
 
 const BASE_URL = getE2eBaseUrl()
 
@@ -171,12 +171,15 @@ function errorOf(page: Page, exerciseId: number) {
 // Nothing on the screen separates the two sides of that continuation. With no log
 // stored for today the pre-fill sets the Map to an empty Map, which is what it
 // already was, and viewModes 'current' is exactly what the ?? 'current' at :407
-// renders anyway. The network is the only observable boundary. Both actions POST
-// to /today and their Next-Action ids are per-build hashes, but their argument
-// lists are not: getTodayExercisesAction takes (userId, dayOfWeek) and
-// getTodayWorkoutsAction takes (userId) alone (workout-server-actions.ts:42,:71),
-// and the arguments travel as the JSON request body. The single-argument call is
-// therefore the strongest available proof that the pre-fill has been delivered.
+// renders anyway. The network is the only observable boundary. All three actions
+// POST to /today and their Next-Action ids are per-build hashes, but their
+// argument lists are not: copyTodaySessionsAction takes (userId),
+// getTodayExercisesAction takes (userId, dayOfWeek) and getTodayWorkoutsAction
+// takes (userId) alone (workout-server-actions.ts:42,:71), and the arguments
+// travel as the JSON request body. Arity therefore narrows the pre-fill to the
+// two single-argument calls, and the mount effect awaits them in a fixed order —
+// the copy before the exercises call, the workouts call after it
+// (today/page.tsx:265,:277,:281) — so position settles which one it is.
 
 const BRUNO_USER_ID = 1
 
@@ -186,10 +189,22 @@ interface SentSave {
   sets: StoredSet[]
 }
 
+// One ordered record of every server action the page posted, with the answer it
+// got back. The order is the payload: it is what tells the pre-fill apart from
+// the same-arity copy call ahead of it. The response travels with the call
+// because a pre-fill that 500'd is a delivered pre-fill, and the only way to
+// tell that from one that never arrived is to have kept the status.
+interface PostedCall {
+  request: Request
+  args: unknown[]
+  response: Response | null
+}
+
 interface TodaySession {
   page: Page
+  userId: number
   saves: SentSave[]
-  prefillResponses: Response[]
+  calls: PostedCall[]
 }
 
 function actionArgsOf(request: Request): unknown[] | null {
@@ -206,17 +221,30 @@ function actionArgsOf(request: Request): unknown[] | null {
   }
 }
 
-function isWorkoutsPrefill(request: Request): boolean {
-  const args = actionArgsOf(request)
-  return args !== null && args.length === 1 && args[0] === BRUNO_USER_ID
+function isWorkoutsPrefill(call: PostedCall, userId: number): boolean {
+  return call.args.length === 1 && call.args[0] === userId
 }
 
-function saveOf(request: Request): SentSave | null {
+// copyTodaySessionsAction(userId) is a single-argument call carrying the same id,
+// so arity alone cannot name the pre-fill. Order can: the mount effect awaits the
+// copy BEFORE the two-argument exercises call and the workouts call AFTER it, so
+// the pre-fill is this commander's one-argument call landing after the first
+// two-argument one.
+function workoutsPrefillOf(calls: PostedCall[], userId: number): PostedCall | null {
+  const exercisesAt = calls.findIndex(
+    (call) => call.args.length === 2 && call.args[0] === userId,
+  )
+  if (exercisesAt === -1) return null
+
+  return calls.slice(exercisesAt + 1).find((call) => isWorkoutsPrefill(call, userId)) ?? null
+}
+
+function saveOf(request: Request, userId: number): SentSave | null {
   const args = actionArgsOf(request)
   if (args === null || args.length !== 4) return null
 
-  const [userId, exerciseId, date, sets] = args
-  if (userId !== BRUNO_USER_ID) return null
+  const [senderId, exerciseId, date, sets] = args
+  if (senderId !== userId) return null
   if (typeof exerciseId !== 'number' || typeof date !== 'string' || !Array.isArray(sets)) {
     return null
   }
@@ -236,34 +264,50 @@ function saveOf(request: Request): SentSave | null {
   }
 }
 
-async function signInAsBruno(page: Page): Promise<TodaySession> {
-  await loginAsBruno(page)
+async function signInAs(page: Page, userId: number): Promise<TodaySession> {
+  await loginAsUserId(page, userId)
 
   // Without this cookie debouncedSave bails out at today/page.tsx:298 and nothing
-  // is ever written — every case below would then pass vacuously.
-  const cookies = await page.context().cookies(BASE_URL)
-  expect(
-    cookies.some((cookie) => cookie.name === 'kachalka.userId' && cookie.value === '1'),
-    'loginAsBruno must set kachalka.userId=1 before any save is relied upon',
-  ).toBe(true)
+  // is ever written — every case below would then pass vacuously. Exactly one
+  // saved choice and it is this commander's: the page is being asked to identify
+  // itself to the server the way a person who picked themselves does, not left
+  // anonymous and bounced (tests/e2e/unidentified-commander-bounce.spec.ts).
+  const saved = (await page.context().cookies(BASE_URL))
+    .filter((cookie) => cookie.name === 'kachalka.userId')
+    .map((cookie) => cookie.value)
+  expect(saved, 'the browser must hold exactly one saved choice').toHaveLength(1)
+  expect(saved[0], 'the saved choice must be this commander, not the seeded one').toBe(
+    String(userId),
+  )
 
-  const saves: SentSave[] = []
-  const prefillResponses: Response[] = []
+  const session: TodaySession = { page, userId, saves: [], calls: [] }
 
   // Both listeners are armed before the navigation: the mount effect fires the
   // pre-fill the moment the page hydrates, so a listener armed after goto can
-  // already have missed the one response everything below waits on.
+  // already have missed the one response everything below waits on. Calls are
+  // recorded whatever id they carry — a save that went out under the wrong
+  // commander is exactly the thing a journey has to be able to see.
   page.on('request', (request) => {
-    const save = saveOf(request)
-    if (save !== null) saves.push(save)
+    const args = actionArgsOf(request)
+    if (args === null) return
+
+    session.calls.push({ request, args, response: null })
+
+    const save = saveOf(request, userId)
+    if (save !== null) session.saves.push(save)
   })
   page.on('response', (response) => {
-    if (isWorkoutsPrefill(response.request())) prefillResponses.push(response)
+    const call = session.calls.find((entry) => entry.request === response.request())
+    if (call !== undefined) call.response = response
   })
 
   await page.goto(`${BASE_URL}/today`)
 
-  return { page, saves, prefillResponses }
+  return session
+}
+
+async function signInAsBruno(page: Page): Promise<TodaySession> {
+  return signInAs(page, BRUNO_USER_ID)
 }
 
 // A macrotask round trip through the renderer's main thread. The response
@@ -280,16 +324,22 @@ function drainPageMainThread(page: Page): Promise<unknown> {
 
 async function awaitMountPrefill(session: TodaySession): Promise<void> {
   await expect
-    .poll(() => session.prefillResponses.length, {
-      message:
-        'the mount effect never delivered getTodayWorkoutsAction, so the bare ' +
-        'setExerciseSets at today/page.tsx:236 is still unapplied and a keystroke ' +
-        'typed now would be silently discarded',
-    })
-    .toBeGreaterThan(0)
+    .poll(
+      () => {
+        const prefill = workoutsPrefillOf(session.calls, session.userId)
+        return prefill !== null && prefill.response !== null ? 1 : 0
+      },
+      {
+        message:
+          'the mount effect never delivered getTodayWorkoutsAction after ' +
+          'getTodayExercisesAction, so the bare setExerciseSets at today/page.tsx:236 is still ' +
+          'unapplied and a keystroke typed now would be silently discarded',
+      },
+    )
+    .toBe(1)
 
-  const delivered = session.prefillResponses[0]
-  expect(delivered?.status(), 'getTodayWorkoutsAction must answer').toBe(200)
+  const prefill = workoutsPrefillOf(session.calls, session.userId) as PostedCall
+  expect(prefill.response?.status(), 'getTodayWorkoutsAction must answer').toBe(200)
 
   await drainPageMainThread(session.page)
 }
@@ -649,117 +699,6 @@ function rowsOwnedBy(userId: number): { id: number; sets: unknown }[] {
   }[]
 }
 
-interface PostedCall {
-  length: number
-  args: unknown[]
-}
-
-interface WitnessedSession extends TodaySession {
-  calls: PostedCall[]
-}
-
-async function signInAs(page: Page, userId: number): Promise<WitnessedSession> {
-  await loginAsUserId(page, userId)
-
-  // Exactly one saved choice and it is this commander's: the page is being asked
-  // to identify itself to the server the way a person who picked themselves does,
-  // not left anonymous and bounced (tests/e2e/unidentified-commander-bounce.spec.ts).
-  const saved = (await page.context().cookies(BASE_URL))
-    .filter((cookie) => cookie.name === 'kachalka.userId')
-    .map((cookie) => cookie.value)
-  expect(saved, 'the browser must hold exactly one saved choice').toHaveLength(1)
-  expect(saved[0], 'the saved choice must be this commander, not the seeded one').toBe(
-    String(userId),
-  )
-
-  const session: WitnessedSession = {
-    page,
-    saves: [],
-    prefillResponses: [],
-    calls: [],
-  }
-
-  // Armed before the navigation, as every session here does: the mount effect
-  // fires the moment the page hydrates.
-  page.on('request', (request) => {
-    const args = actionArgsOf(request)
-    if (args === null) return
-
-    session.calls.push({ length: args.length, args })
-
-    if (args[0] !== userId) return
-    const [, exerciseId, date, sets] = args
-    if (typeof exerciseId !== 'number' || typeof date !== 'string' || !Array.isArray(sets)) {
-      return
-    }
-    session.saves.push({
-      exerciseId,
-      date,
-      sets: (sets as StoredSet[]).map((set) => ({
-        weight: set.weight,
-        reps: set.reps,
-        count: set.count,
-      })),
-    })
-  })
-
-  await page.goto(`${BASE_URL}/today`)
-
-  return session
-}
-
-// The pre-fill the keystrokes have to wait for is getTodayWorkoutsAction, and
-// arity alone cannot name it here: copyTodaySessionsAction(userId) is also a
-// single-argument call carrying the same id (today/page.tsx:260,:276), so the
-// file's isWorkoutsPrefill would accept the copy response as the pre-fill. Order
-// does separate them — the copy is awaited before the exercises call and the
-// workouts call is awaited after it — so the pre-fill is the one-argument call
-// that lands AFTER the two-argument exercises call.
-async function awaitWorkoutsPrefill(session: WitnessedSession): Promise<void> {
-  await expect
-    .poll(
-      () => {
-        const exercisesAt = session.calls.findIndex((call) => call.length === 2)
-        if (exercisesAt === -1) return 0
-        return session.calls.slice(exercisesAt + 1).filter((call) => call.length === 1).length
-      },
-      {
-        message:
-          'getTodayWorkoutsAction never answered after getTodayExercisesAction, so the bare ' +
-          'setExerciseSets in the mount effect is still unapplied and a keystroke typed now ' +
-          'would be silently discarded',
-      },
-    )
-    .toBeGreaterThan(0)
-
-  await drainPageMainThread(session.page)
-}
-
-async function typeSetForStranger(
-  session: WitnessedSession,
-  exerciseId: number,
-  exerciseName: string,
-  weight: number,
-  reps: number,
-  count: number,
-): Promise<void> {
-  const { page } = session
-
-  await awaitWorkoutsPrefill(session)
-  await awaitQuietCard(session, exerciseId, exerciseName)
-
-  const fields = [
-    [weightInputOf(page, exerciseId, exerciseName), String(weight)],
-    [repsInputOf(page, exerciseId, exerciseName), String(reps)],
-    [countInputOf(page, exerciseId, exerciseName), String(count)],
-  ] as const
-
-  for (const [field, value] of fields) {
-    await field.fill(value)
-    await expect(field).toHaveValue(value)
-  }
-}
-
 test('the save is written for the commander holding the saved choice, not for the seeded one', async ({
   page,
 }) => {
@@ -790,7 +729,7 @@ test('the save is written for the commander holding the saved choice, not for th
   await expect(cardFor(page, strangerExercise)).toBeVisible()
   await expect(cardFor(page, brunoExercise)).toHaveCount(0)
 
-  await typeSetForStranger(session, strangerExercise, 'Stranger Squad Press', 135, 5, 2)
+  await typeFirstSet(session, strangerExercise, 'Stranger Squad Press', 135, 5, 2)
 
   await expect
     .poll(() => session.saves.length, {
@@ -802,7 +741,7 @@ test('the save is written for the commander holding the saved choice, not for th
   // commander's name left the page, which is what a page reading a constant
   // rather than the context would have produced.
   const underBruno = session.calls.filter(
-    (call) => call.length === 4 && call.args[0] === BRUNO_USER_ID,
+    (call) => call.args.length === 4 && call.args[0] === BRUNO_USER_ID,
   )
   expect(underBruno, 'a save under the other commander means the page ignored the context').toEqual(
     []
