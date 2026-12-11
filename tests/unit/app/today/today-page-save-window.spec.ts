@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createElement } from 'react'
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import TodayPage from '@/app/today/page'
+import { CommanderProvider } from '@/components/commander-context'
 
 const USER_ID = 7
 const EXERCISE_ID = 42
@@ -35,9 +36,13 @@ vi.mock('@/components/loading-context', () => ({
   useLoading: () => ({ pages: new Set<string>(), start: mocks.start, end: mocks.end }),
 }))
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mocks.push, replace: vi.fn(), refresh: vi.fn() }),
-}))
+// One router for the whole render: the page's mount effect lists `router` in
+// its dependency array, so a fresh object per call re-fires the effect on every
+// commit and the page never settles.
+vi.mock('next/navigation', () => {
+  const router = { push: mocks.push, replace: vi.fn(), refresh: vi.fn() }
+  return { useRouter: () => router }
+})
 
 function fieldOf(label: string): HTMLElement {
   return screen.getByRole('textbox', { name: label })
@@ -60,10 +65,13 @@ async function advance(ms: number): Promise<void> {
 }
 
 async function openTodayPage(): Promise<void> {
-  document.cookie = `kachalka.userId=${USER_ID}`
-
+  // Mounted the way the root layout mounts it: the real CommanderProvider, so
+  // the id below is one the page read from the real context, not one this spec
+  // handed to a stub of the hook the page itself calls.
   await act(async () => {
-    render(createElement(TodayPage))
+    render(
+      createElement(CommanderProvider, { userId: USER_ID, children: createElement(TodayPage) }),
+    )
   })
   await advance(0)
 
@@ -116,8 +124,12 @@ describe('Today page save window', () => {
   it('measures the window from the last change of the burst, not the first', async () => {
     await openTodayPage()
 
+    // The SET keystroke is not decoration: the page refuses to write a draft
+    // with a blank field, so a weight-and-reps-only burst never reaches a save
+    // at all. It sits before the reps so the last change stays the reps.
     typeInto(`Weight in pounds for ${EXERCISE_NAME}`, '225')
     await advance(4_000)
+    typeInto(`Set count for ${EXERCISE_NAME}`, '3')
     typeInto(`Reps for ${EXERCISE_NAME}`, '8')
 
     await advance(CONTRACT_WINDOW_MS - 1)
