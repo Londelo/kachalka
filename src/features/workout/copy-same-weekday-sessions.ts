@@ -63,7 +63,7 @@ export function copySameWeekdaySessionsUseCase(
   workoutRepo: WorkoutRepository,
   exerciseRepo: ExerciseRepository,
   createSetId: () => string,
-  clearedDayRepo?: ClearedDayRepository,
+  clearedDayRepo: ClearedDayRepository,
 ) {
   return {
     execute(userId: number, now: Date): CopySameWeekdaySessionsResult {
@@ -73,12 +73,10 @@ export function copySameWeekdaySessionsUseCase(
       const weekday = jsDayToAppIndex(now.getDay())
       const todayDay: DayOfWeek = numberToDayOfWeek(weekday)
 
-      if (clearedDayRepo) {
-        const verdict = checkTodayClearedUseCase(clearedDayRepo).execute(userId, today)
+      const verdict = checkTodayClearedUseCase(clearedDayRepo).execute(userId, today)
 
-        if (!mayInjectSessions(verdict)) {
-          return emptyCopyResult()
-        }
+      if (!mayInjectSessions(verdict)) {
+        return emptyCopyResult()
       }
 
       const copied: CopiedSession[] = []
