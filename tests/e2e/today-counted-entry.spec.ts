@@ -595,6 +595,12 @@ test('leaving the page before the debounce elapses still writes the set', async 
 })
 
 test('two cards typed inside one debounce window each write their own row', async ({ page }) => {
+  // One DEBOUNCE_MS window covers both cards, but two separate expect.poll waits
+  // read it back — one per row — so this journey spends two windows' worth of
+  // budget on top of two mount pre-fill polls, two quiet-card waits, two card
+  // visibilities and six fills. The suite default is one window's floor.
+  test.setTimeout(60_000)
+
   const exerciseA = seedExerciseScheduledToday('Counted Pair A')
   const exerciseB = seedExerciseScheduledToday('Counted Pair B')
 
@@ -686,6 +692,13 @@ const KEYSTROKE_DELAY_MS = 60
 test('a set typed one character at a time keeps the caret and stores every character', async ({
   page,
 }) => {
+  // Two whole DEBOUNCE_MS windows are in this journey — the save the numbered
+  // row's burst arms and the save the blank card's burst arms — each its own
+  // expect.poll, on top of the mount pre-fill poll, three quiet-card waits, three
+  // card visibilities and the four keystroke bursts. The suite default is one
+  // window's floor.
+  test.setTimeout(60_000)
+
   const numberedId = seedExerciseScheduledToday('Keystroke Numbered')
   const blankId = seedExerciseScheduledToday('Keystroke Blank')
   const letterId = seedExerciseScheduledToday('Keystroke Letter')
