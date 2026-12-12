@@ -7,8 +7,11 @@ export type E2eDatabase = ReturnType<typeof Database>
 const DATA_DIRECTORY = 'data'
 const DATABASE_FILENAME = 'kachalka.db'
 const MIGRATIONS_DIRECTORY = path.join('src', 'db', 'migrations')
-const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs']
-const WIPE_ORDER = ['workout_logs', 'user_routines', 'exercises', 'users']
+// Exported so the spec that tests this harness asserts against the contract
+// `ensureSchema` actually enforces instead of a hand-copied list that goes stale
+// the first time a table is added.
+export const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs', 'cleared_days']
+const WIPE_ORDER = ['cleared_days', 'workout_logs', 'user_routines', 'exercises', 'users']
 
 export function openE2eDatabase(checkoutRoot: string = process.cwd()): E2eDatabase {
   const dbPath = path.join(path.resolve(checkoutRoot), DATA_DIRECTORY, DATABASE_FILENAME)

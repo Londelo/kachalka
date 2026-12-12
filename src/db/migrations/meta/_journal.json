@@ -15,6 +15,13 @@
       "when": 1778081978595,
       "tag": "0001_init",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796660277603,
+      "tag": "0002_cleared_days",
+      "breakpoints": true
     }
   ]
 }

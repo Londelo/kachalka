@@ -1,28 +1,25 @@
 'use client'
 
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction } from '@/features/workout/workout-server-actions'
+import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction, copyTodaySessionsAction, clearTodayAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
 import type { SetDraft, SetDraftField } from '@/app/today/set-draft'
-import { createBlankSetDraft, generateId, toWorkoutSet } from '@/app/today/set-draft'
+import { createBlankSetDraft, toWorkoutSet } from '@/app/today/set-draft'
 import type { IncompleteField } from '@/app/today/saveable-sets'
 import { selectSaveableDrafts, describeIncompleteDraftFields } from '@/app/today/saveable-sets'
 import { parseSetField } from '@/app/today/set-field'
 import { createSaveScheduler } from '@/app/today/save-scheduler'
-import { buildPastSessionLines } from '@/app/today/past-session-lines'
 import { jsDayToAppIndex, getTodayLocalDate } from '@/shared/utils/date'
+import { generateId } from '@/shared/utils/id'
 import type { WorkoutSet } from '@/features/workout/types'
 import { getSetCount } from '@/features/workout/workout-entity'
 
 type ExerciseItem = {
   exerciseId: number
   exerciseName: string
-  lastLog?: { weight: number; reps: number; count?: number }[] | null
 }
-
-type ViewMode = 'past' | 'current'
 
 const DEBOUNCE_MS = 5000
 
@@ -77,12 +74,10 @@ function toStoredDraft(line: WorkoutSet): SetDraft {
 
 interface ExerciseCardProps {
   exercise: ExerciseItem
-  viewMode: ViewMode
   drafts: SetDraft[]
   saving: boolean
   error: string | null
   invalidFields: IncompleteField[]
-  onToggleView: () => void
   onAddSet: () => void
   onRemoveSet: (index: number) => void
   onFieldChange: (index: number, field: SetDraftField, value: string) => void
@@ -90,18 +85,15 @@ interface ExerciseCardProps {
 
 function ExerciseCard({
   exercise,
-  viewMode,
   drafts,
   saving,
   error,
   invalidFields,
-  onToggleView,
   onAddSet,
   onRemoveSet,
   onFieldChange,
 }: ExerciseCardProps) {
   const errorId = `card-error-${exercise.exerciseId}`
-  const pastLines = useMemo(() => buildPastSessionLines(exercise.lastLog), [exercise.lastLog])
 
   function isFieldInvalid(field: SetDraftField): boolean {
     return invalidFields.some((invalidField) => invalidField.field === field)
@@ -118,7 +110,6 @@ function ExerciseCard({
       className="border-4 border-on-surface bg-tertiary-fixed p-6"
       data-id={`exercise-card-${exercise.exerciseId}`}
     >
-      {/* Header: exercise name + VIEWING PAST badge + toggle button */}
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="font-headline-md text-headline-md uppercase text-on-surface">
@@ -126,145 +117,79 @@ function ExerciseCard({
           </h2>
           <p className="font-label-mono text-label-mono text-secondary">EXERCISE</p>
         </div>
-        {viewMode === 'past' && (
-          <span className="mr-2 font-headline-md text-headline-md uppercase text-secondary">
-            VIEWING LAST SESSION
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={onToggleView}
-          className={`border-4 border-on-surface bg-surface-container-low p-2 font-label-mono text-label-mono uppercase ${viewMode === 'past' ? '' : 'neo-shadow'}`}
-          data-id={`toggle-view-${exercise.exerciseId}`}
-        >
-          {viewMode === 'past' ? 'CURRENT SESSION' : 'PAST SESSION'}
-        </button>
       </div>
 
-      {viewMode === 'past' && pastLines.length > 0 && (
-        <div
-          className="mb-4 flex flex-col gap-3"
-          data-id={`past-session-rows-${exercise.exerciseId}`}
-          aria-label={`Previous session for ${exercise.exerciseName}`}
-          role="list"
-        >
-          {pastLines.map((line) => (
-            <div
-              key={`${line.weight}-${line.reps}`}
-              role="listitem"
-              data-id={`past-session-line-${exercise.exerciseId}-${line.weight}-${line.reps}`}
-              className="flex items-center gap-3"
-              aria-label={`${line.count} ${line.count === 1 ? 'set' : 'sets'} at ${line.weight} pounds for ${line.reps} reps`}
-            >
-              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background p-2 gap-2">
+      {drafts.length > 0 && (
+        <div className="mb-4 flex flex-col gap-4">
+          {drafts.map((draft, index) => (
+            <div key={draft.id} className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
                 <span className="font-label-mono text-label-mono text-secondary">SET:</span>
-                <span className="font-body-md text-body-md text-on-surface">
-                  {String(line.count).padStart(2, '0')}
-                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={draft.raw.count}
+                  onChange={(e) => onFieldChange(index, 'count', e.target.value)}
+                  placeholder="0"
+                  className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
+                  data-id={`set-count-${exercise.exerciseId}-${draft.id}`}
+                  aria-label={`Set count for ${exercise.exerciseName}`}
+                  {...invalidProps('count')}
+                />
               </div>
-              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background p-2 gap-2">
+
+              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
                 <span className="font-label-mono text-label-mono text-secondary">LB:</span>
-                <span className="font-body-md text-body-md text-on-surface">{line.weight}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={draft.raw.weight}
+                  onChange={(e) => onFieldChange(index, 'weight', e.target.value)}
+                  placeholder="0"
+                  className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
+                  data-id={`set-weight-${exercise.exerciseId}-${draft.id}`}
+                  aria-label={`Weight in pounds for ${exercise.exerciseName}`}
+                  {...invalidProps('weight')}
+                />
               </div>
-              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background p-2 gap-2">
+
+              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
                 <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
-                <span className="font-body-md text-body-md text-on-surface">{line.reps}</span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={draft.raw.reps}
+                  onChange={(e) => onFieldChange(index, 'reps', e.target.value)}
+                  placeholder="0"
+                  className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
+                  data-id={`set-reps-${exercise.exerciseId}-${draft.id}`}
+                  aria-label={`Reps for ${exercise.exerciseName}`}
+                  {...invalidProps('reps')}
+                />
               </div>
+
+              <button
+                type="button"
+                onClick={() => onRemoveSet(index)}
+                className="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press"
+                data-id={`remove-set-${exercise.exerciseId}-${draft.id}`}
+                aria-label={`Remove set ${index + 1} for ${exercise.exerciseName}`}
+              >
+                <span className="material-symbols-outlined text-[14px]">delete</span>
+              </button>
             </div>
           ))}
         </div>
       )}
 
-      {viewMode === 'past' && pastLines.length === 0 && (
-        <div
-          className="mb-4 border-b-4 border-dashed border-on-surface pb-4"
-          data-id={`past-session-empty-${exercise.exerciseId}`}
-        >
-          <p
-            className="font-label-mono text-label-mono text-secondary"
-            role="status"
-          >
-            NO PREVIOUS SESSIONS
-          </p>
-        </div>
-      )}
-
-      {/* Current session view — editable */}
-      {viewMode === 'current' && (
-        <>
-          {drafts.length > 0 && (
-            <div className="mb-4 flex flex-col gap-4">
-              {drafts.map((draft, index) => (
-                <div key={draft.id} className="flex flex-wrap items-center gap-3">
-                  <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
-                    <span className="font-label-mono text-label-mono text-secondary">SET:</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={draft.raw.count}
-                      onChange={(e) => onFieldChange(index, 'count', e.target.value)}
-                      placeholder="0"
-                      className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
-                      data-id={`set-count-${exercise.exerciseId}-${draft.id}`}
-                      aria-label={`Set count for ${exercise.exerciseName}`}
-                      {...invalidProps('count')}
-                    />
-                  </div>
-
-                  <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
-                    <span className="font-label-mono text-label-mono text-secondary">LB:</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={draft.raw.weight}
-                      onChange={(e) => onFieldChange(index, 'weight', e.target.value)}
-                      placeholder="0"
-                      className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
-                      data-id={`set-weight-${exercise.exerciseId}-${draft.id}`}
-                      aria-label={`Weight in pounds for ${exercise.exerciseName}`}
-                      {...invalidProps('weight')}
-                    />
-                  </div>
-
-                  <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
-                    <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={draft.raw.reps}
-                      onChange={(e) => onFieldChange(index, 'reps', e.target.value)}
-                      placeholder="0"
-                      className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
-                      data-id={`set-reps-${exercise.exerciseId}-${draft.id}`}
-                      aria-label={`Reps for ${exercise.exerciseName}`}
-                      {...invalidProps('reps')}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onRemoveSet(index)}
-                    className="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press"
-                    data-id={`remove-set-${exercise.exerciseId}-${draft.id}`}
-                    aria-label={`Remove set ${index + 1} for ${exercise.exerciseName}`}
-                  >
-                    <span className="material-symbols-outlined text-[14px]">delete</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={onAddSet}
-            className="mb-4 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press"
-            data-id={`add-set-${exercise.exerciseId}`}
-          >
-            ADD A SET
-          </button>
-        </>
-      )}
+      <button
+        type="button"
+        onClick={onAddSet}
+        className="mb-4 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press"
+        data-id={`add-set-${exercise.exerciseId}`}
+      >
+        ADD A SET
+      </button>
 
       {/* Saving indicator */}
       {saving && (
@@ -292,14 +217,18 @@ export default function TodayPage() {
   const [loading, setLoading] = useState(true)
 
   // Per-exercise state (Map-based)
-  const [viewModes, setViewModes] = useState<Map<number, ViewMode>>(new Map())
   const [exerciseSets, setExerciseSets] = useState<Map<number, SetDraft[]>>(new Map())
   const [savingExercises, setSavingExercises] = useState<Set<number>>(new Set())
   const [errors, setErrors] = useState<Map<number, string>>(new Map())
+  const [clearing, setClearing] = useState(false)
+  const [clearError, setClearError] = useState<string | null>(null)
+  const [clearedAnnouncement, setClearedAnnouncement] = useState<string | null>(null)
   const exerciseSetsRef = useRef<Map<number, SetDraft[]>>(new Map())
   // Keep ref in sync with state so debounced callbacks always read fresh data
   exerciseSetsRef.current = exerciseSets
   const savedLogIdsRef = useRef<Map<number, number>>(new Map())
+  const inFlightRef = useRef<Map<number, Promise<void>>>(new Map())
+  const copyRanRef = useRef(false)
 
   const schedulerRef = useRef<ReturnType<typeof createSaveScheduler> | null>(null)
   if (schedulerRef.current === null) {
@@ -319,7 +248,6 @@ export default function TodayPage() {
 
   const { start, end } = useLoading()
 
-  // Load exercises on mount
   useEffect(() => {
     start('today')
     if (userId === null) {
@@ -328,57 +256,69 @@ export default function TodayPage() {
       return
     }
     const dayOfWeek = jsDayToAppIndex(new Date().getDay())
-    getTodayExercisesAction(userId, dayOfWeek).then((res) => {
+
+    async function loadToday(userId: number): Promise<void> {
+      if (copyRanRef.current === false) {
+        copyRanRef.current = true
+        try {
+          const copyRes = await copyTodaySessionsAction(userId)
+          if (!copyRes.success) {
+            console.warn('Failed to copy the last same-weekday session:', copyRes.error)
+          }
+        } catch (e) {
+          console.warn(
+            'Failed to copy the last same-weekday session:',
+            e instanceof Error ? e.message : 'Unknown error',
+          )
+        }
+      }
+
+      const res = await getTodayExercisesAction(userId, dayOfWeek)
       if (res.success && res.exercises) {
         setExercises(res.exercises)
 
-        // Pre-fill current session from today's saved data
-        getTodayWorkoutsAction(userId).then((workoutsRes) => {
-          if (workoutsRes.success && workoutsRes.workouts) {
-            const nextSets = new Map<number, SetDraft[]>()
-            const nextModes = new Map<number, ViewMode>()
-            const logIds = workoutsRes.logIds ?? {}
-            for (const exercise of res.exercises ?? []) {
-              const sets = workoutsRes.workouts[exercise.exerciseId]
-              const logId = logIds[exercise.exerciseId]
-              if (sets) {
-                nextSets.set(exercise.exerciseId, sets.map((s) => ({
-                  id: generateId(),
-                  weight: s.weight,
-                  reps: s.reps,
-                  count: s.count ?? null,
-                  raw: {
-                    weight: String(s.weight),
-                    reps: String(s.reps),
-                    count: s.count === undefined ? '' : String(s.count),
-                  },
-                })))
-                if (logId !== undefined) {
-                  savedLogIdsRef.current.set(exercise.exerciseId, logId)
-                }
-              } else {
-                nextSets.set(exercise.exerciseId, [createBlankSetDraft()])
-                savedLogIdsRef.current.delete(exercise.exerciseId)
+        const workoutsRes = await getTodayWorkoutsAction(userId)
+        if (workoutsRes.success && workoutsRes.workouts) {
+          const nextSets = new Map<number, SetDraft[]>()
+          const logIds = workoutsRes.logIds ?? {}
+          for (const exercise of res.exercises ?? []) {
+            const sets = workoutsRes.workouts[exercise.exerciseId]
+            const logId = logIds[exercise.exerciseId]
+            if (sets) {
+              nextSets.set(exercise.exerciseId, sets.map((s) => ({
+                id: generateId(),
+                weight: s.weight,
+                reps: s.reps,
+                count: s.count ?? null,
+                raw: {
+                  weight: String(s.weight),
+                  reps: String(s.reps),
+                  count: s.count === undefined ? '' : String(s.count),
+                },
+              })))
+              if (logId !== undefined) {
+                savedLogIdsRef.current.set(exercise.exerciseId, logId)
               }
-              nextModes.set(exercise.exerciseId, 'current')
-            }
-            setExerciseSets(nextSets)
-            setViewModes(nextModes)
-          } else {
-            const nextSets = new Map<number, SetDraft[]>()
-            const nextModes = new Map<number, ViewMode>()
-            for (const exercise of res.exercises ?? []) {
+            } else {
               nextSets.set(exercise.exerciseId, [createBlankSetDraft()])
-              nextModes.set(exercise.exerciseId, 'current')
+              savedLogIdsRef.current.delete(exercise.exerciseId)
             }
-            setExerciseSets(nextSets)
-            setViewModes(nextModes)
           }
-        })
+          setExerciseSets(nextSets)
+        } else {
+          const nextSets = new Map<number, SetDraft[]>()
+          for (const exercise of res.exercises ?? []) {
+            nextSets.set(exercise.exerciseId, [createBlankSetDraft()])
+          }
+          setExerciseSets(nextSets)
+        }
       }
       setLoading(false)
       end('today')
-    })
+    }
+
+    void loadToday(userId)
+
     return () => {
       end('today')
     }
@@ -524,29 +464,26 @@ export default function TodayPage() {
     await refreshExercises(userId)
   }
 
-  function handleToggleView(exerciseId: number): void {
-    scheduler.flush(exerciseId)
-
-    setViewModes((prev) => {
-      const next = new Map(prev)
-      const current = next.get(exerciseId)
-      next.set(exerciseId, current === 'past' ? 'current' : 'past')
-      return next
+  function scheduleSave(exerciseId: number): void {
+    scheduler.schedule(exerciseId, () => {
+      const save = saveExercise(exerciseId)
+      inFlightRef.current.set(exerciseId, save)
+      void save.finally(() => {
+        if (inFlightRef.current.get(exerciseId) === save) {
+          inFlightRef.current.delete(exerciseId)
+        }
+      })
     })
   }
 
   function handleAddSet(exerciseId: number): void {
     updateSets(exerciseId, (prev) => [...prev, createBlankSetDraft()])
-    scheduler.schedule(exerciseId, () => {
-      void saveExercise(exerciseId)
-    })
+    scheduleSave(exerciseId)
   }
 
   function handleRemoveSet(exerciseId: number, index: number): void {
     updateSets(exerciseId, (prev) => prev.filter((_, i) => i !== index))
-    scheduler.schedule(exerciseId, () => {
-      void saveExercise(exerciseId)
-    })
+    scheduleSave(exerciseId)
   }
 
   function handleFieldChange(exerciseId: number, index: number, field: SetDraftField, raw: string): void {
@@ -565,9 +502,41 @@ export default function TodayPage() {
       return updated
     })
 
-    scheduler.schedule(exerciseId, () => {
-      void saveExercise(exerciseId)
-    })
+    scheduleSave(exerciseId)
+  }
+
+  async function handleClearToday(): Promise<void> {
+    if (userId === null || clearing) return
+
+    setClearing(true)
+    setClearError(null)
+    start('clear-today')
+
+    try {
+      scheduler.clearAll()
+      await Promise.allSettled([...inFlightRef.current.values()])
+
+      const res = await clearTodayAction(userId, getTodayLocalDate())
+
+      if (res.success) {
+        const cleared = new Map<number, SetDraft[]>()
+        for (const exercise of exercises) {
+          cleared.set(exercise.exerciseId, [])
+        }
+        setExerciseSets(cleared)
+        setSavingExercises(new Set())
+        setErrors(new Map())
+        savedLogIdsRef.current.clear()
+
+        const count = res.deletedCount ?? 0
+        setClearedAnnouncement(`Cleared ${count} session${count === 1 ? '' : 's'} for today.`)
+      } else {
+        setClearError(res.error ?? 'Failed to clear today')
+      }
+    } finally {
+      setClearing(false)
+      end('clear-today')
+    }
   }
 
   if (loading) {
@@ -597,7 +566,6 @@ export default function TodayPage() {
         ) : (
           <div className="flex w-full flex-col gap-8">
             {exercises.map((exercise) => {
-              const viewMode = viewModes.get(exercise.exerciseId) ?? 'current'
               const drafts = getSets(exercise.exerciseId)
               const saving = savingExercises.has(exercise.exerciseId)
               const error = errors.get(exercise.exerciseId) ?? null
@@ -609,12 +577,10 @@ export default function TodayPage() {
                 <ExerciseCard
                   key={exercise.exerciseId}
                   exercise={exercise}
-                  viewMode={viewMode}
                   drafts={drafts}
                   saving={saving}
                   error={error}
                   invalidFields={invalidFields}
-                  onToggleView={() => handleToggleView(exercise.exerciseId)}
                   onAddSet={() => handleAddSet(exercise.exerciseId)}
                   onRemoveSet={(index) => handleRemoveSet(exercise.exerciseId, index)}
                   onFieldChange={(index, field, raw) =>
@@ -623,6 +589,42 @@ export default function TodayPage() {
                 />
               )
             })}
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleClearToday()
+              }}
+              disabled={clearing}
+              aria-disabled={clearing}
+              aria-busy={clearing}
+              className={`mt-8 w-full border-4 border-on-surface bg-error p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press${clearing ? ' opacity-60' : ''}`}
+              id="clear-today-button"
+              data-id="clear-today-button"
+            >
+              CLEAR TODAY
+            </button>
+
+            {clearError && (
+              <p
+                className="mt-2 font-label-bold text-label-bold text-error"
+                role="alert"
+                id="clear-today-error"
+                data-id="clear-today-error"
+              >
+                {clearError}
+              </p>
+            )}
+
+            <p
+              className="mt-2 font-label-mono text-label-mono text-secondary"
+              role="status"
+              aria-live="polite"
+              id="clear-today-announcement"
+              data-id="clear-today-announcement"
+            >
+              {clearedAnnouncement ?? ''}
+            </p>
           </div>
         )}
       </main>

@@ -113,6 +113,7 @@ beforeEach(() => {
   mockGetTodayExercises.execute.mockReset()
   mockGetWorkoutHistory.execute.mockReset()
   mockGetUserVolume.execute.mockReset()
+  mockClearToday.execute.mockReset()
 })
 
 const executedCases: string[] = []
@@ -672,10 +673,12 @@ const SURVIVING_BLOCKS = [
 ]
 
 describe('the removed workout update write path', () => {
-  it('exports exactly the five surviving actions', async () => {
+  it('exports exactly the seven surviving actions', async () => {
     const actions = await import('@/features/workout/workout-server-actions')
 
     expect(Object.keys(actions).sort()).toEqual([
+      'clearTodayAction',
+      'copyTodaySessionsAction',
       'deleteWorkoutAction',
       'getHistoryAction',
       'getTodayExercisesAction',
@@ -874,3 +877,626 @@ describe('deleteWorkoutAction', () => {
   )
 })
 
+const mockExerciseRepo = vi.hoisted(() => ({
+  findById: vi.fn(),
+  findByName: vi.fn(),
+  findAll: vi.fn(),
+  create: vi.fn(),
+  updateName: vi.fn(),
+  delete: vi.fn(),
+  findByOwner: vi.fn(),
+  inAnyRoutine: vi.fn(),
+}))
+
+const mockCopySameWeekdaySessions = vi.hoisted(() => ({
+  execute: vi.fn(),
+}))
+
+vi.mock('@/features/exercise/exercise-repo-impl', () => ({
+  createSqliteExerciseRepository: vi.fn(() => mockExerciseRepo),
+}))
+
+vi.mock('@/features/workout/copy-same-weekday-sessions', () => ({
+  copySameWeekdaySessionsUseCase: vi.fn(() => mockCopySameWeekdaySessions),
+}))
+
+// copyTodaySessionsAction is the imperative shell of the same-weekday copy: it opens the database,
+// wires the four repositories and the id generator into the use case, hands execute the caller's id
+// plus one server-side Date, and translates the outcome into this file's { success, … } union. What
+// it decides — which session is copied, which lines survive validateSet, how counts fold, whether a
+// cleared day is re-filled — is pinned by
+// tests/unit/features/workout/copy-same-weekday-sessions.spec.ts and is stubbed away here on
+// purpose, so the two specs never assert the same thing. Pinned here is only the shell's own
+// encapsulation: that all four repositories are built from the one handle, the full five-argument
+// injection order, the one-clock argument, and the error translation that must never let a rejection
+// reach the browser. The fifth argument is pinned here and nowhere else: the use case declares
+// clearedDayRepo as OPTIONAL, so a shell that stops handing it over still type-checks, and the guard
+// it feeds silently degrades to "never cleared". copy-same-weekday-sessions.spec.ts builds the use
+// case by hand and always supplies the repository, so only this shell spec can catch the omission.
+describe('copyTodaySessionsAction', () => {
+  const CALLER_USER_ID = 41
+
+  const oneCopied = { exerciseId: 5, exerciseName: 'Squat', setCount: 3 }
+  const nothingCopied = { copied: [], skippedAlreadyLogged: [], skippedNoSource: [] }
+
+  beforeEach(() => {
+    mockCopySameWeekdaySessions.execute.mockReset()
+    mockCopySameWeekdaySessions.execute.mockReturnValue(nothingCopied)
+  })
+
+  async function loadAction() {
+    const mod = await import('@/features/workout/workout-server-actions')
+    const useCaseModule = await import('@/features/workout/copy-same-weekday-sessions')
+    const repoModule = await import('@/features/exercise/exercise-repo-impl')
+    const clearedDayRepoModule = await import('@/features/workout/cleared-day-repo-impl')
+    const idModule = await import('@/shared/utils/id')
+    return {
+      action: mod.copyTodaySessionsAction,
+      useCaseFactory: vi.mocked(useCaseModule.copySameWeekdaySessionsUseCase),
+      exerciseRepoFactory: vi.mocked(repoModule.createSqliteExerciseRepository),
+      clearedDayRepoFactory: vi.mocked(clearedDayRepoModule.createSqliteClearedDayRepository),
+      generateId: idModule.generateId,
+    }
+  }
+
+  it('returns { success: true, copied } and nothing else when the copy copies a session', async () => {
+    mockCopySameWeekdaySessions.execute.mockReturnValue({
+      copied: [oneCopied],
+      skippedAlreadyLogged: [9],
+      skippedNoSource: [11],
+    })
+
+    const { action } = await loadAction()
+    const result = await action(CALLER_USER_ID)
+
+    expect(result).toStrictEqual({ success: true, copied: [oneCopied] })
+  })
+
+  it('reports a copy that copied nothing as a success, not an error', async () => {
+    const { action } = await loadAction()
+    const result = await action(CALLER_USER_ID)
+
+    expect(result.success).toBe(true)
+    expect(result).toStrictEqual({ success: true, copied: [] })
+    expect('error' in result).toBe(false)
+  })
+
+  // Four, not three: the cleared-day repository the copy's guard reads is built by this shell too,
+  // and a case that counted only three would let a shell that never builds it — or builds it and
+  // drops it on the floor — pass. Every one of the four must come from the ONE handle: a second
+  // getDatabase() would be a second connection, and the cleared-day read would not share the
+  // transaction scope of the writes it gates.
+  it('builds all four repositories from the one database singleton, each exactly once', async () => {
+    const { action, exerciseRepoFactory, clearedDayRepoFactory } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const workoutModule = await import('@/features/workout/workout-repo-impl')
+    const routineModule = await import('@/features/routine/routine-repo-impl')
+    const workoutRepoFactory = vi.mocked(workoutModule.createSqliteWorkoutRepository)
+    const routineRepoFactory = vi.mocked(routineModule.createSqliteRoutineRepository)
+
+    expect(workoutRepoFactory).toHaveBeenCalledTimes(1)
+    expect(routineRepoFactory).toHaveBeenCalledTimes(1)
+    expect(exerciseRepoFactory).toHaveBeenCalledTimes(1)
+    expect(clearedDayRepoFactory).toHaveBeenCalledTimes(1)
+    expect(workoutRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(routineRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(exerciseRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(clearedDayRepoFactory).toHaveBeenCalledWith(mockDb)
+
+    // Identity across all four, not just each against the fixture: `toHaveBeenCalledWith(mockDb)`
+    // compares four times against one shared object, so it is the pairwise `.toBe` that says the
+    // handle the cleared-day factory got IS the handle the workout factory got.
+    const workoutHandle = workoutRepoFactory.mock.calls[0][0]
+    expect(routineRepoFactory.mock.calls[0][0]).toBe(workoutHandle)
+    expect(exerciseRepoFactory.mock.calls[0][0]).toBe(workoutHandle)
+    expect(clearedDayRepoFactory.mock.calls[0][0]).toBe(workoutHandle)
+  })
+
+  // The whole tuple, not its first three. Routine, workout and exercise are three structurally
+  // different repository objects, so a swap among them is caught by name — but the arguments past
+  // `third` are the ones that were never read, and an absent fifth was indistinguishable from a
+  // correct one. Pinning all five is what makes a dropped or swapped tail red here rather than only
+  // in a browser run.
+  it('injects the five arguments into the use case in the order (routine, workout, exercise, generateId, clearedDayRepo)', async () => {
+    const { action, useCaseFactory, generateId } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(useCaseFactory).toHaveBeenCalledTimes(1)
+    const [first, second, third, fourth, fifth] = useCaseFactory.mock.calls[0]
+    expect(first).toBe(mockRoutineRepo)
+    expect(second).toBe(mockWorkoutRepo)
+    expect(third).toBe(mockExerciseRepo)
+    expect(fourth).toBe(generateId)
+    expect(fifth).toBe(mockClearedDayRepo)
+  })
+
+  // The arity claim, now five. Because the use case's fifth parameter is declared optional, arity is
+  // the ONLY thing that can notice the shell stopped passing it: nothing else in the type system or
+  // in this file would have. The fifth argument must also be the very object
+  // createSqliteClearedDayRepository returned — tying it to the factory's own output rather than to
+  // the fixture alone is what rejects a stand-in, and it is the assertion that turns red the moment
+  // the fifth argument is deleted from the shell.
+  it('injects exactly five arguments — generateId itself fourth, minting lowercase hex, and the cleared-day repository the factory built fifth', async () => {
+    const { action, useCaseFactory, generateId, clearedDayRepoFactory } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const args = useCaseFactory.mock.calls[0]
+    expect(args).toHaveLength(5)
+
+    const injected = args[3]
+    expect(injected).toBe(generateId)
+
+    const minted = injected!()
+    expect(typeof minted).toBe('string')
+    expect(minted).toMatch(/^[0-9a-f]+$/)
+
+    const builtClearedDayRepo = clearedDayRepoFactory.mock.results[0]?.value
+    expect(builtClearedDayRepo).toBe(mockClearedDayRepo)
+    expect(args[4]).toBe(builtClearedDayRepo)
+  })
+
+  it('calls execute exactly once with (userId, a Date) and nothing more', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(mockCopySameWeekdaySessions.execute).toHaveBeenCalledTimes(1)
+    const args = mockCopySameWeekdaySessions.execute.mock.calls[0]
+    expect(args).toHaveLength(2)
+    expect(args[0]).toBe(CALLER_USER_ID)
+    expect(args[1]).toBeInstanceOf(Date)
+  })
+
+  it('hands execute the server clock, not a date string or a weekday number', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    const clock = mockCopySameWeekdaySessions.execute.mock.calls[0][1]
+    expect(typeof clock).not.toBe('string')
+    expect(typeof clock).not.toBe('number')
+    expect(Math.abs(Number(clock) - Date.now())).toBeLessThanOrEqual(5000)
+  })
+
+  it('constructs at most one Date for the whole call', async () => {
+    const { action } = await loadAction()
+
+    const RealDate = Date
+    let constructions = 0
+    class CountingDate extends RealDate {
+      constructor(...args: ConstructorParameters<typeof RealDate>) {
+        super(...args)
+        constructions += 1
+      }
+    }
+    vi.stubGlobal('Date', CountingDate)
+
+    let pending: Promise<unknown>
+    try {
+      pending = action(CALLER_USER_ID)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    const result = await pending
+
+    expect(constructions).toBeLessThanOrEqual(1)
+    expect(result).toStrictEqual({ success: true, copied: [] })
+  })
+
+  it('never asks the date helper for a formatted day — the shell does no date arithmetic', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(mockDateModule.getTodayLocalDate).not.toHaveBeenCalled()
+  })
+
+  it('never re-reads today: neither today-read use case is reached from the copy', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_USER_ID)
+
+    expect(mockGetTodayExercises.execute).not.toHaveBeenCalled()
+    expect(mockWorkoutRepo.findByDate).not.toHaveBeenCalled()
+  })
+
+  it('carries Error.message verbatim on the failure arm, with copied present and empty', async () => {
+    mockCopySameWeekdaySessions.execute.mockImplementation(() => {
+      throw new Error('SQLITE_BUSY')
+    })
+
+    const { action } = await loadAction()
+
+    await expect(action(CALLER_USER_ID)).resolves.toStrictEqual({
+      success: false,
+      error: 'SQLITE_BUSY',
+      copied: [],
+    })
+  })
+
+  it.each([
+    { name: 'a string', thrown: 'boom' },
+    { name: 'a plain object', thrown: { code: 5 } },
+    { name: 'undefined', thrown: undefined },
+    { name: 'null', thrown: null },
+    { name: 'the number zero', thrown: 0 },
+  ])(
+    'answers $name thrown by the use case with Unknown error, never a rejection',
+    async ({ thrown }) => {
+      mockCopySameWeekdaySessions.execute.mockImplementation(() => {
+        throw thrown
+      })
+
+      const { action } = await loadAction()
+
+      await expect(action(CALLER_USER_ID)).resolves.toStrictEqual({
+        success: false,
+        error: 'Unknown error',
+        copied: [],
+      })
+    },
+  )
+
+  it('catches a database that will not open before the use case is ever built', async () => {
+    const { action, useCaseFactory, exerciseRepoFactory } = await loadAction()
+    const { getDatabase } = await import('@/config/db')
+    vi.mocked(getDatabase).mockImplementationOnce(() => {
+      throw new Error('no such file')
+    })
+
+    await expect(action(CALLER_USER_ID)).resolves.toStrictEqual({
+      success: false,
+      error: 'no such file',
+      copied: [],
+    })
+
+    expect(useCaseFactory).not.toHaveBeenCalled()
+    expect(exerciseRepoFactory).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    {
+      name: 'success',
+      prepare: () =>
+        mockCopySameWeekdaySessions.execute.mockReturnValue({
+          copied: [oneCopied],
+          skippedAlreadyLogged: [],
+          skippedNoSource: [],
+        }),
+    },
+    {
+      name: 'failure',
+      prepare: () =>
+        mockCopySameWeekdaySessions.execute.mockImplementation(() => {
+          throw new Error('SQLITE_BUSY')
+        }),
+    },
+  ])('always hands the caller a copied array, even on the $name arm', async ({ prepare }) => {
+    prepare()
+
+    const { action } = await loadAction()
+    const result = await action(CALLER_USER_ID)
+
+    expect(Array.isArray(result.copied)).toBe(true)
+  })
+})
+
+
+const mockClearedDayRepo = vi.hoisted(() => ({
+  find: vi.fn(),
+  mark: vi.fn(),
+  unmark: vi.fn(),
+}))
+
+const mockClearToday = vi.hoisted(() => ({
+  execute: vi.fn(),
+}))
+
+vi.mock('@/features/workout/cleared-day-repo-impl', () => ({
+  createSqliteClearedDayRepository: vi.fn(() => mockClearedDayRepo),
+}))
+
+vi.mock('@/features/workout/clear-today', () => ({
+  clearTodayUseCase: vi.fn(() => mockClearToday),
+}))
+
+// clearTodayAction is the imperative shell of the clear-today operation: it opens the database,
+// builds the cleared-day and workout repositories from that one handle, injects them into the use
+// case in (clearedDay, workout) order, hands execute the caller's own (userId, date), and
+// translates the outcome into this file's { success, … } union. What it decides — that the rows are
+// deleted before the marker is written, that an empty day is not an error, which rows qualify at
+// all — is pinned by tests/unit/features/workout/clear-today.spec.ts, and the SQL beneath it by
+// tests/unit/features/workout/cleared-day-repo-impl.spec.ts. Both are stubbed to nothing here on
+// purpose, so neither behaviour is re-asserted. Pinned here is only the shell's own encapsulation:
+// the two-repository build, the argument order across two same-typed repository arguments, the
+// date forwarded verbatim rather than recomputed, and the error translation that must never let a
+// rejection reach the browser.
+describe('clearTodayAction', () => {
+  // Distinct from every other id and date in this file: userId 3 and 2026-12-05 collide with
+  // nothing, so a stale call from another case cannot satisfy an assertion here.
+  const CALLER_ID = 3
+  const CLEARED_DATE = '2026-12-05'
+
+  async function loadAction() {
+    const mod = await import('@/features/workout/workout-server-actions')
+    const useCaseModule = await import('@/features/workout/clear-today')
+    const clearedRepoModule = await import('@/features/workout/cleared-day-repo-impl')
+    const workoutRepoModule = await import('@/features/workout/workout-repo-impl')
+    return {
+      action: mod.clearTodayAction,
+      useCaseFactory: vi.mocked(useCaseModule.clearTodayUseCase),
+      clearedRepoFactory: vi.mocked(clearedRepoModule.createSqliteClearedDayRepository),
+      workoutRepoFactory: vi.mocked(workoutRepoModule.createSqliteWorkoutRepository),
+    }
+  }
+
+  beforeEach(() => {
+    mockClearToday.execute.mockReset()
+    mockClearToday.execute.mockReturnValue({ date: CLEARED_DATE, deletedCount: 3 })
+  })
+
+  // Scenario 1 — the success arm, and specifically that `error` is ABSENT rather than undefined:
+  // the page branches on the envelope's shape, and a present-but-undefined key is a different shape.
+  it('returns exactly { success: true, deletedCount } with no error key when rows were deleted', async () => {
+    const { action } = await loadAction()
+
+    const result = await action(CALLER_ID, CLEARED_DATE)
+
+    expect(result).toStrictEqual({ success: true, deletedCount: 3 })
+    expect('error' in result).toBe(false)
+  })
+
+  // Scenario 2 — the shell opens the database itself, through the same singleton every sibling uses.
+  it('opens the database through the singleton exactly once', async () => {
+    const { action } = await loadAction()
+    const { getDatabase } = await import('@/config/db')
+
+    await action(CALLER_ID, CLEARED_DATE)
+
+    expect(getDatabase).toHaveBeenCalledTimes(1)
+  })
+
+  // Scenario 3 — both repositories come from the ONE handle. Two separate getDatabase() calls would
+  // be a second connection and the deletes and the marker write would not share a transaction scope.
+  it('builds both repositories exactly once, each from the same database handle', async () => {
+    const { action, clearedRepoFactory, workoutRepoFactory } = await loadAction()
+
+    await action(CALLER_ID, CLEARED_DATE)
+
+    expect(clearedRepoFactory).toHaveBeenCalledTimes(1)
+    expect(workoutRepoFactory).toHaveBeenCalledTimes(1)
+    expect(clearedRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(workoutRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(clearedRepoFactory.mock.calls[0][0]).toBe(workoutRepoFactory.mock.calls[0][0])
+  })
+
+  // Scenario 4 — the argument order across two same-typed repository arguments. Both parameters are
+  // a repository object, so a swap type-checks and only fails at runtime, in the wrong table.
+  it('injects the cleared-day repository first and the workout repository second', async () => {
+    const { action, useCaseFactory } = await loadAction()
+
+    await action(CALLER_ID, CLEARED_DATE)
+
+    expect(useCaseFactory).toHaveBeenCalledTimes(1)
+    const [first, second] = useCaseFactory.mock.calls[0]
+    expect(first).toBe(mockClearedDayRepo)
+    expect(second).toBe(mockWorkoutRepo)
+  })
+
+  // Scenario 5 — the two arguments the page resolved arrive untouched, and nothing extra is appended.
+  it('calls execute with exactly (userId, date) in that order and nothing more', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_ID, CLEARED_DATE)
+
+    expect(mockClearToday.execute).toHaveBeenCalledTimes(1)
+    const args = mockClearToday.execute.mock.calls[0]
+    expect(args).toHaveLength(2)
+    expect(args[0]).toBe(CALLER_ID)
+    expect(args[1]).toBe(CLEARED_DATE)
+  })
+
+  // Scenario 6 — a different pair, so a hard-coded (3, '2026-12-05') anywhere in the action fails.
+  it('forwards a different userId and date verbatim rather than a constant', async () => {
+    const { action } = await loadAction()
+
+    await action(7, '2026-01-31')
+
+    expect(mockClearToday.execute).toHaveBeenCalledWith(7, '2026-01-31')
+  })
+
+  // Scenario 7 — the case that catches a `new Date().toISOString()` reappearing in the action. The
+  // clock is frozen at an instant whose UTC calendar day is 2026-11-27, which is neither the date
+  // passed nor any date the action could invent; the guard assertion proves the sentinel really
+  // differs from the frozen instant, so the case can never pass vacuously.
+  it('forwards the passed date under a clock whose UTC day differs, never a recomputed one', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-27T23:30:00.000Z'))
+    const utcToday = new Date().toISOString().split('T')[0]
+
+    try {
+      const { action } = await loadAction()
+      await action(CALLER_ID, CLEARED_DATE)
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(utcToday).toBe('2026-11-27')
+    expect(utcToday).not.toBe(CLEARED_DATE)
+    expect(mockClearToday.execute).toHaveBeenCalledTimes(1)
+    expect(mockClearToday.execute).toHaveBeenCalledWith(CALLER_ID, CLEARED_DATE)
+    expect(mockClearToday.execute).not.toHaveBeenCalledWith(CALLER_ID, utcToday)
+  })
+
+  // The shell does no date arithmetic of any kind: not the UTC helper, not the local one.
+  it('never asks the date helpers for a day — the page owns naming the day', async () => {
+    const { action } = await loadAction()
+
+    await action(CALLER_ID, CLEARED_DATE)
+
+    expect(mockDateModule.getTodayLocalDate).not.toHaveBeenCalled()
+    const dateModule = await import('@/shared/utils/date')
+    expect(dateModule.getTodayISO).not.toHaveBeenCalled()
+  })
+
+  // Scenarios 8 and 9 — one branch, both real rejection messages the use case below actually throws.
+  // The deletedCount key must be ABSENT on this arm, not undefined: the page reads its absence.
+  it.each([
+    { name: 'a rejected date', message: 'date must be a valid YYYY-MM-DD calendar date' },
+    { name: 'a locked database', message: 'SQLITE_BUSY: database is locked' },
+  ])(
+    'reports $name as a failed envelope carrying the message verbatim, with no deletedCount key',
+    async ({ message }) => {
+      mockClearToday.execute.mockImplementation(() => {
+        throw new Error(message)
+      })
+
+      const { action } = await loadAction()
+      const result = await action(CALLER_ID, CLEARED_DATE)
+
+      expect(result).toStrictEqual({ success: false, error: message })
+      expect('deletedCount' in result).toBe(false)
+    },
+  )
+
+  // Scenario 10 — anything that is not an Error yields 'Unknown error'. The object entry is the one
+  // with teeth: a { message } shape must NOT be read for its message, and String(e) would leak
+  // '[object Object]' where this must answer the fixed phrase.
+  it.each([
+    { name: 'a string', thrown: 'string error' },
+    { name: 'undefined', thrown: undefined },
+    { name: 'null', thrown: null },
+    { name: 'the number zero', thrown: 0 },
+    { name: 'an object carrying a message', thrown: { message: 'not an Error' } },
+  ])(
+    'answers a throw of $name with Unknown error, never a rejection and never a read property',
+    async ({ thrown }) => {
+      mockClearToday.execute.mockImplementation(() => {
+        throw thrown
+      })
+
+      const { action } = await loadAction()
+      const result = await action(CALLER_ID, CLEARED_DATE)
+
+      expect(result).toStrictEqual({ success: false, error: 'Unknown error' })
+      expect('deletedCount' in result).toBe(false)
+    },
+  )
+
+  // Scenario 11 — an Error whose message is the empty string. Recorded as the action actually
+  // behaves: the message is passed through, so the caller receives '' and not the fallback.
+  it('passes an empty Error message through as the empty string rather than the fallback', async () => {
+    mockClearToday.execute.mockImplementation(() => {
+      throw new Error('')
+    })
+
+    const { action } = await loadAction()
+    const result = await action(CALLER_ID, CLEARED_DATE)
+
+    expect(result).toStrictEqual({ success: false, error: '' })
+    expect(result.error).not.toBe('Unknown error')
+    expect('deletedCount' in result).toBe(false)
+  })
+
+  // Scenario 12 — the catch covers the whole body. A database that will not open must be reported
+  // as a failed envelope, and the use case must never be constructed for it.
+  it('catches a database that will not open before either repository is built', async () => {
+    const { action, useCaseFactory, clearedRepoFactory } = await loadAction()
+    const { getDatabase } = await import('@/config/db')
+    vi.mocked(getDatabase).mockImplementationOnce(() => {
+      throw new Error('no such file')
+    })
+
+    await expect(action(CALLER_ID, CLEARED_DATE)).resolves.toStrictEqual({
+      success: false,
+      error: 'no such file',
+    })
+
+    expect(useCaseFactory).not.toHaveBeenCalled()
+    expect(clearedRepoFactory).not.toHaveBeenCalled()
+  })
+
+  // Scenario 13 — a server action crosses a serialisation boundary; nothing in the envelope may be
+  // a class instance, a Date, or a function.
+  it('returns an envelope that survives JSON serialisation unchanged', async () => {
+    const { action } = await loadAction()
+
+    const result = await action(CALLER_ID, CLEARED_DATE)
+
+    expect(JSON.parse(JSON.stringify(result))).toStrictEqual(result)
+  })
+})
+
+// The second half of ticket 2.18: logWorkoutUseCase gained an optional cleared-day repository so
+// that logging a set ends the marker, and this is the one live call site that supplies it. Only the
+// wiring is pinned — that the second argument is now the cleared-day repository, and that adding it
+// disturbed neither the return shape nor the failure path. The removal itself is pinned by
+// tests/unit/features/workout/log-workout.spec.ts and is not re-asserted here.
+describe('logWorkoutAction — the cleared-day repository wiring', () => {
+  beforeEach(() => {
+    mockLogWorkout.execute.mockReset()
+  })
+
+  // Scenario 14 — the argument the marker-removal behaviour depends on existing at all. Without it
+  // the behaviour lives in the domain and never fires in the running app.
+  it('passes the cleared-day repository as logWorkoutUseCase second argument', async () => {
+    mockLogWorkout.execute.mockReturnValue(mockLog)
+
+    const { logWorkoutAction } = await import('@/features/workout/workout-server-actions')
+    const logModule = await import('@/features/workout/log-workout')
+    await logWorkoutAction(1, 5, '2026-12-05', [{ id: 's1', reps: 5, weight: 100 }])
+
+    const useCaseFactory = vi.mocked(logModule.logWorkoutUseCase)
+    expect(useCaseFactory).toHaveBeenCalledTimes(1)
+    const args = useCaseFactory.mock.calls[0]
+    expect(args).toHaveLength(2)
+    expect(args[0]).toBe(mockWorkoutRepo)
+    expect(args[1]).toBe(mockClearedDayRepo)
+  })
+
+  it('builds that cleared-day repository from the same database handle as the workout repository', async () => {
+    mockLogWorkout.execute.mockReturnValue(mockLog)
+
+    const { logWorkoutAction } = await import('@/features/workout/workout-server-actions')
+    const clearedRepoModule = await import('@/features/workout/cleared-day-repo-impl')
+    const workoutRepoModule = await import('@/features/workout/workout-repo-impl')
+    await logWorkoutAction(1, 5, '2026-12-05', [{ id: 's1', reps: 5, weight: 100 }])
+
+    const clearedRepoFactory = vi.mocked(clearedRepoModule.createSqliteClearedDayRepository)
+    const workoutRepoFactory = vi.mocked(workoutRepoModule.createSqliteWorkoutRepository)
+    expect(clearedRepoFactory).toHaveBeenCalledTimes(1)
+    expect(clearedRepoFactory).toHaveBeenCalledWith(mockDb)
+    expect(clearedRepoFactory.mock.calls[0][0]).toBe(workoutRepoFactory.mock.calls[0][0])
+  })
+
+  // Scenario 15 — the new wiring did not disturb the success shape.
+  it('still returns { success: true, log } with no error key', async () => {
+    mockLogWorkout.execute.mockReturnValue(mockLog)
+
+    const { logWorkoutAction } = await import('@/features/workout/workout-server-actions')
+    const result = await logWorkoutAction(1, 5, '2026-12-05', [
+      { id: 's1', reps: 5, weight: 100 },
+    ])
+
+    expect(result.success).toBe(true)
+    expect(result.log).toEqual(mockLog)
+    expect(result.error).toBeUndefined()
+  })
+
+  // Scenario 16 — and neither did it disturb the failure path.
+  it('still returns the failure envelope when the use case rejects', async () => {
+    mockLogWorkout.execute.mockImplementation(() => {
+      throw new Error('Must log at least one set')
+    })
+
+    const { logWorkoutAction } = await import('@/features/workout/workout-server-actions')
+    const result = await logWorkoutAction(1, 5, '2026-12-05', [])
+
+    expect(result).toStrictEqual({ success: false, error: 'Must log at least one set' })
+    expect('log' in result).toBe(false)
+  })
+})

@@ -10,6 +10,12 @@ export interface WorkoutRepository {
   delete(id: number): void
   findByDayOfWeek(userId: number, dayOfWeek: number): { exerciseId: number; exerciseName: string; lastLog?: WorkoutLog }[]
   findLatestForExercise(userId: number, exerciseId: number): WorkoutLog | undefined
+  findMostRecentSameWeekdayBefore(
+    userId: number,
+    exerciseId: number,
+    beforeDate: string,
+    weekday: number,
+  ): WorkoutLog | undefined
   findHistoryByDate(userId: number): {
     date: string
     logs: {

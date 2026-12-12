@@ -3,7 +3,24 @@ import fs from 'fs'
 import path from 'path'
 import { getDatabase } from '@/config/db'
 
-const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs']
+const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs', 'cleared_days']
+
+const MIGRATIONS: { file: string; creates: string[] }[] = [
+  {
+    file: '0000_square_shadowcat.sql',
+    creates: ['users', 'exercises', 'user_routines', 'workout_logs'],
+  },
+  {
+    file: '0001_init.sql',
+    creates: ['users', 'exercises', 'user_routines', 'workout_logs'],
+  },
+  { file: '0002_cleared_days.sql', creates: ['cleared_days'] },
+]
+
+function alreadyApplied(file: string, tableNames: string[]): boolean {
+  const migration = MIGRATIONS.find((m) => m.file === file)
+  return migration !== undefined && migration.creates.every((t) => tableNames.includes(t))
+}
 
 export function runMigrations(db?: ReturnType<typeof Database>): void {
   const instance = db ?? getDatabase()
@@ -24,6 +41,8 @@ export function runMigrations(db?: ReturnType<typeof Database>): void {
     .sort()
 
   for (const file of sqlFiles) {
+    if (alreadyApplied(file, tableNames)) continue
+
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf-8')
     try {
       dbInstance.exec(sql)

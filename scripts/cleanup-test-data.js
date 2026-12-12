@@ -12,7 +12,7 @@ const db = openE2eDatabase(CHECKOUT_ROOT)
 ensureSchema(db, CHECKOUT_ROOT)
 wipeE2eData(db)
 db.exec(
-  "DELETE FROM sqlite_sequence WHERE name IN ('users', 'exercises', 'workout_logs', 'user_routines')",
+  "DELETE FROM sqlite_sequence WHERE name IN ('cleared_days', 'users', 'exercises', 'workout_logs', 'user_routines')",
 )
 
 db.close()

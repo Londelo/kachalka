@@ -15,10 +15,10 @@ import {
   openE2eDatabase,
   ensureSchema,
   wipeE2eData,
+  REQUIRED_TABLES,
   type E2eDatabase,
 } from '../../harness/e2e-database'
 
-const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs']
 const DATABASE_RELATIVE_PATH = path.join('data', 'kachalka.db')
 const MIGRATIONS_RELATIVE_PATH = path.join('src', 'db', 'migrations')
 
@@ -94,6 +94,8 @@ function seedRowsInOnlyOneTable(db: E2eDatabase, table: string): void {
       'INSERT INTO user_routines (id, user_id, exercise_id, day_of_week, created_at) VALUES (77, 77, 77, 2, 1700000000)',
     workout_logs:
       "INSERT INTO workout_logs (id, user_id, exercise_id, date, sets, created_at, updated_at) VALUES (77, 77, 77, '2026-11-25', '[]', 1700000000, 1700000000)",
+    cleared_days:
+      "INSERT INTO cleared_days (id, user_id, date, created_at) VALUES (77, 77, '2026-11-25', 1700000000)",
   }
   db.pragma('foreign_keys = OFF')
   db.exec(statements[table])
@@ -292,7 +294,7 @@ describe('openE2eDatabase', () => {
 
 describe('ensureSchema', () => {
   describe('a database with no schema', () => {
-    it('creates all four required tables in a file that held nothing', () => {
+    it('creates every required table in a file that held nothing', () => {
       const db = open()
       expect(tableNames(db)).toEqual([])
 
@@ -315,7 +317,7 @@ describe('ensureSchema', () => {
       expect(rowCount(db, 'workout_logs')).toBe(1)
     })
 
-    it('never reads the migrations directory when all four tables are present', () => {
+    it('never reads the migrations directory when every required table is present', () => {
       const db = openWithSchema()
       const readdirSpy = vi.spyOn(fs, 'readdirSync')
 
@@ -378,7 +380,7 @@ describe('ensureSchema', () => {
       expect(tableNames(db)).not.toContain('workout_logs')
     })
 
-    it('leaves the three tables that were present untouched by the failed rebuild', () => {
+    it('leaves the tables that were present untouched by the failed rebuild', () => {
       const db = openWithSchema()
       seedFullGraph(db)
       db.pragma('foreign_keys = OFF')
@@ -407,7 +409,7 @@ describe('ensureSchema', () => {
   })
 
   describe('the created tables', () => {
-    it('accepts rows in foreign-key order across all four tables', () => {
+    it('accepts rows in foreign-key order across every required table', () => {
       const db = open()
       ensureSchema(db, REPO_ROOT)
 
@@ -489,6 +491,11 @@ describe('ensureSchema', () => {
     it('ignores files that are not .sql', () => {
       const noisyRoot = path.join(root, 'noisy-checkout')
       fs.mkdirSync(noisyRoot, { recursive: true })
+      // This fixture's migration is deliberately partial: it declares these four
+      // tables and no more. The assertion therefore names what *this fixture*
+      // creates, not the harness's required-table contract — proving the .sql file
+      // was applied while the two prose files (which would throw if executed) were skipped.
+      const tablesThisFixtureCreates = ['users', 'exercises', 'user_routines', 'workout_logs']
       writeMigrations(noisyRoot, {
         '0000_real.sql':
           'CREATE TABLE users (id integer); CREATE TABLE exercises (id integer); CREATE TABLE user_routines (id integer); CREATE TABLE workout_logs (id integer);',
@@ -499,7 +506,7 @@ describe('ensureSchema', () => {
       const db = open()
       withCwd(noisyRoot, () => ensureSchema(db, noisyRoot))
 
-      expect(tableNames(db)).toEqual(expect.arrayContaining(REQUIRED_TABLES))
+      expect(tableNames(db)).toEqual(expect.arrayContaining(tablesThisFixtureCreates))
     })
   })
 
@@ -583,8 +590,8 @@ describe('ensureSchema', () => {
 })
 
 describe('wipeE2eData', () => {
-  describe('emptying the four tables', () => {
-    it('empties all four of a fully populated database', () => {
+  describe('emptying every required table', () => {
+    it('empties every required table of a fully populated database', () => {
       const db = openWithSchema()
       seedFullGraph(db)
 
@@ -627,7 +634,9 @@ describe('wipeE2eData', () => {
       wipeE2eData(db)
       wipeE2eData(db)
 
-      expect(REQUIRED_TABLES.map((name) => rowCount(db, name))).toEqual([0, 0, 0, 0])
+      expect(REQUIRED_TABLES.map((name) => rowCount(db, name))).toEqual(
+        REQUIRED_TABLES.map(() => 0),
+      )
     })
   })
 
@@ -671,7 +680,7 @@ describe('wipeE2eData', () => {
       )
     })
 
-    it('touches nothing outside the four tables', () => {
+    it('touches nothing outside the tables it owns', () => {
       const db = openWithSchema()
       seedFullGraph(db)
       db.exec('CREATE TABLE audit_trail (id integer PRIMARY KEY NOT NULL, note text NOT NULL)')
@@ -694,7 +703,9 @@ describe('wipeE2eData', () => {
 
       expect(() => wipeE2eData(db)).not.toThrow()
 
-      expect(REQUIRED_TABLES.map((name) => rowCount(db, name))).toEqual([0, 0, 0, 0])
+      expect(REQUIRED_TABLES.map((name) => rowCount(db, name))).toEqual(
+        REQUIRED_TABLES.map(() => 0),
+      )
     })
 
     it('proves the order matters by rejecting the parent-first order', () => {

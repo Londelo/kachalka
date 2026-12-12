@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   createBlankSetDraft,
-  generateId,
   isBlankSetDraft,
   isCollapsibleSetDraft,
   toWorkoutSet,
@@ -36,30 +35,6 @@ const errorMessageOf = (act: () => unknown): string => {
   }
   throw new Error('expected the call to throw, but it returned')
 }
-
-describe('generateId', () => {
-  it('returns a non-empty string', () => {
-    const id = generateId()
-    expect(typeof id).toBe('string')
-    expect(id.length).toBeGreaterThan(0)
-  })
-
-  it('returns only lowercase hex characters', () => {
-    expect(generateId()).toMatch(/^[0-9a-f]+$/)
-  })
-
-  it('returns a different value on two consecutive calls', () => {
-    expect(generateId()).not.toBe(generateId())
-  })
-
-  it('returns hex-shaped, every-distinct ids across a large batch, so it is not a constant', () => {
-    const ids = Array.from({ length: 500 }, generateId)
-    expect(new Set(ids).size).toBe(500)
-    for (const id of ids) {
-      expect(id).toMatch(/^[0-9a-f]+$/)
-    }
-  })
-})
 
 describe('createBlankSetDraft', () => {
   it('holds no number in any of the three fields and no text in any raw', () => {
