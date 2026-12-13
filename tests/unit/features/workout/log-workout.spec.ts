@@ -137,7 +137,7 @@ describe('logWorkoutUseCase', () => {
     }
     repo.create.mockReturnValue(savedLog)
 
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
     const result = useCase.execute(1, 5, '2025-01-01', [{ id: 's1', reps: 5, weight: 100 }])
 
     expect(result).toEqual(savedLog)
@@ -164,7 +164,7 @@ describe('logWorkoutUseCase', () => {
     }
     repo.update.mockReturnValue(updatedLog)
 
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
     const result = useCase.execute(1, 5, '2025-01-01', [{ id: 's1', reps: 5, weight: 110 }])
 
     expect(result).toEqual(updatedLog)
@@ -186,7 +186,7 @@ describe('logWorkoutUseCase', () => {
     })
     repo.update.mockReturnValue(undefined)
 
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
     expect(() =>
       useCase.execute(1, 5, '2025-01-01', [{ id: 's1', reps: 5, weight: 110 }]),
@@ -196,7 +196,7 @@ describe('logWorkoutUseCase', () => {
 
   it('throws when sets array is empty', () => {
     const repo = makeRepo()
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
     expect(() => useCase.execute(1, 5, '2025-01-01', [])).toThrow(EMPTY_MSG)
     expect(repo.findByDateAndExercise).not.toHaveBeenCalled()
@@ -205,7 +205,7 @@ describe('logWorkoutUseCase', () => {
 
   it('throws when a set has invalid weight', () => {
     const repo = makeRepo()
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
     expect(thrownMessage(() => useCase.execute(1, 5, '2025-01-01', [{ id: 's1', reps: 5, weight: -10 }]))).toBe(WEIGHT_MSG)
     expect(repo.create).not.toHaveBeenCalled()
@@ -225,7 +225,7 @@ describe('logWorkoutUseCase', () => {
     }
     repo.create.mockReturnValue(savedLog)
 
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
     const result = useCase.execute(1, 5, '2025-01-01', [{ id: 's1', reps: 5, weight: 100 }])
 
     expect(result.id).toBe(42)
@@ -237,7 +237,7 @@ describe('logWorkoutUseCase', () => {
     repo.findByDateAndExercise.mockReturnValue(undefined)
     repo.create.mockImplementation(() => { throw new Error('Database connection lost') })
 
-    const useCase = logWorkoutUseCase(repo)
+    const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
     expect(() => useCase.execute(1, 5, '2025-01-01', [{ id: 's1', reps: 5, weight: 100 }])).toThrow('Database connection lost')
   })
@@ -255,7 +255,7 @@ describe('logWorkoutUseCase', () => {
 
     it('stops at the empty guard before reaching the repository at all', () => {
       const repo = makeRepo()
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       expect(thrownMessage(() => useCase.execute(1, 5, '2025-01-01', []))).toBe(EMPTY_MSG)
       expect(repo.findByDateAndExercise).not.toHaveBeenCalled()
@@ -265,7 +265,7 @@ describe('logWorkoutUseCase', () => {
 
     it('reports the count for an illegal count, never the empty-array message', () => {
       const repo = makeRepo()
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       const message = thrownMessage(() =>
         useCase.execute(1, 5, '2025-01-01', [{ id: 'a', reps: 5, weight: 100, count: -1 }]),
@@ -284,7 +284,7 @@ describe('logWorkoutUseCase', () => {
       { name: 'a non-numeric weight', line: { id: 'a', reps: 5, weight: 'heavy' }, message: WEIGHT_MSG },
     ])('refuses $name with its own message and writes nothing', ({ line, message }) => {
       const repo = makeRepo()
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       expect(thrownMessage(() => useCase.execute(1, 5, '2025-01-01', [line] as unknown as WorkoutSet[]))).toBe(message)
       untouchedRepo(repo)
@@ -333,7 +333,7 @@ describe('logWorkoutUseCase', () => {
     ])('hands the repository $name', ({ input, expected }) => {
       const repo = makeRepo()
       repo.findByDateAndExercise.mockReturnValue(undefined)
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       useCase.execute(1, 5, '2025-01-01', input)
 
@@ -349,7 +349,7 @@ describe('logWorkoutUseCase', () => {
         { id: 'a', reps: 5, weight: 100, count: 2 },
         { id: 'b', reps: 5, weight: 100, count: 3 },
       ]
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       useCase.execute(1, 5, '2025-01-01', input)
 
@@ -364,7 +364,7 @@ describe('logWorkoutUseCase', () => {
         { id: 'b', reps: 5, weight: 100, count: 3 },
       ]
       const snapshot = JSON.parse(JSON.stringify(input))
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       useCase.execute(1, 5, '2025-01-01', input)
 
@@ -374,7 +374,7 @@ describe('logWorkoutUseCase', () => {
     it('still carries userId, exerciseId and date around the collapsed sets', () => {
       const repo = makeRepo()
       repo.findByDateAndExercise.mockReturnValue(undefined)
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       useCase.execute(1, 5, '2025-01-01', [
         { id: 'a', reps: 5, weight: 100, count: 2 },
@@ -411,7 +411,7 @@ describe('logWorkoutUseCase', () => {
         createdAt: '2025-01-01T00:00:00.000Z',
         updatedAt: '2025-01-01T00:00:00.000Z',
       })
-      const useCase = logWorkoutUseCase(repo)
+      const useCase = logWorkoutUseCase(repo, makeClearedDayRepo())
 
       useCase.execute(1, 5, '2025-01-01', [
         { id: 'a', reps: 5, weight: 100, count: 2 },
@@ -477,21 +477,6 @@ describe('logWorkoutUseCase — cleared-day marker removal', () => {
     logWorkoutUseCase(repo, clearedDayRepo).execute(1, 5, LOGGED_DATE, [ONE_SET])
 
     expect(log).toEqual(['findByDateAndExercise', 'update', 'unmark'])
-  })
-
-  it('still writes the log when no cleared-day repository was supplied', () => {
-    const { repo } = makeLoggedRepos()
-    const useCase = logWorkoutUseCase(repo)
-
-    expect(() => useCase.execute(1, 5, LOGGED_DATE, [ONE_SET])).not.toThrow()
-    expect(repo.create).toHaveBeenCalledTimes(1)
-  })
-
-  it('returns the repository’s own object when no cleared-day repository was supplied', () => {
-    const { repo, saved } = makeLoggedRepos({ existing: makeSavedLog({ id: 7 }) })
-    const useCase = logWorkoutUseCase(repo)
-
-    expect(useCase.execute(1, 5, LOGGED_DATE, [ONE_SET])).toBe(saved)
   })
 
   it.each([

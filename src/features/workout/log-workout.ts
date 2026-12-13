@@ -11,7 +11,7 @@ import {
 // Logging a set is the only thing that ends a cleared day, so the marker for the exact (userId, date) he just logged against is removed after the save. The key is built and validated by the domain before the delete, and the clock is never read: a log written for a past date must not un-clear today, and vice versa. A marker that outlives a failed unmark is harmless — the same-weekday copy only fires when no session exists for that date — so losing the set he just completed is the worse failure and the unmark never propagates.
 export function logWorkoutUseCase(
   repo: WorkoutRepository,
-  clearedDayRepo?: ClearedDayRepository,
+  clearedDayRepo: ClearedDayRepository,
 ) {
   return {
     execute(userId: number, exerciseId: number, date: string, sets: WorkoutSet[]): WorkoutLog {
@@ -39,13 +39,11 @@ export function logWorkoutUseCase(
         saved = repo.create({ ...unsaved, sets: collapsed })
       }
 
-      if (clearedDayRepo) {
-        try {
-          const key = createClearedDayKey(userId, date)
-          clearedDayRepo.unmark(key.userId, key.date)
-        } catch {
-          // A stale marker is harmless; a lost set is not.
-        }
+      try {
+        const key = createClearedDayKey(userId, date)
+        clearedDayRepo.unmark(key.userId, key.date)
+      } catch {
+        // A stale marker is harmless; a lost set is not.
       }
 
       return saved

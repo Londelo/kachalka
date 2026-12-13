@@ -7,6 +7,7 @@ import { createSqliteWorkoutRepository } from '@/features/workout/workout-repo-i
 import { createSqliteRoutineRepository } from '@/features/routine/routine-repo-impl'
 import { createSqliteExerciseRepository } from '@/features/exercise/exercise-repo-impl'
 import { createSqliteChartRepository } from '@/features/chart/chart-repo-impl'
+import { createSqliteClearedDayRepository } from '@/features/workout/cleared-day-repo-impl'
 import { logWorkoutUseCase } from '@/features/workout/log-workout'
 import { getTodayExercisesUseCase } from '@/features/workout/get-today-exercises'
 import { calculateVolume, getSetCount } from '@/features/workout/workout-entity'
@@ -29,6 +30,7 @@ let workoutRepo: ReturnType<typeof createSqliteWorkoutRepository>
 let routineRepo: ReturnType<typeof createSqliteRoutineRepository>
 let exerciseRepo: ReturnType<typeof createSqliteExerciseRepository>
 let chartRepo: ReturnType<typeof createSqliteChartRepository>
+let clearedDayRepo: ReturnType<typeof createSqliteClearedDayRepository>
 let userId: number
 let exerciseId: number
 
@@ -58,6 +60,7 @@ function resetDb(): void {
   routineRepo = createSqliteRoutineRepository(db)
   exerciseRepo = createSqliteExerciseRepository(db)
   chartRepo = createSqliteChartRepository(db)
+  clearedDayRepo = createSqliteClearedDayRepository(db)
 
   userId = Number(
     db.prepare('INSERT INTO users (name) VALUES (?)').run('Bruno').lastInsertRowid,
@@ -78,7 +81,7 @@ function assignToMonday(): void {
 }
 
 function writeThroughTheRealPath(sets: WorkoutSet[]): void {
-  logWorkoutUseCase(workoutRepo).execute(userId, exerciseId, TODAY, sets)
+  logWorkoutUseCase(workoutRepo, clearedDayRepo).execute(userId, exerciseId, TODAY, sets)
 }
 
 function insertLegacyRow(lines: { id: string; reps: number; weight: number }[]): void {
