@@ -58,7 +58,6 @@ export async function clearTodayAction(
 type ExerciseInfo = {
   exerciseId: number
   exerciseName: string
-  lastLog: { id: string; weight: number; reps: number; count?: number }[] | null
 }
 
 export type TodayWorkouts = Record<

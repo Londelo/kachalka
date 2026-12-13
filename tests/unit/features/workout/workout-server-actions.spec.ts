@@ -62,7 +62,7 @@ const mockLog = {
 }
 
 const mockExercises = [
-  { exerciseId: 5, exerciseName: 'Squat', lastLog: null },
+  { exerciseId: 5, exerciseName: 'Squat' },
 ]
 
 vi.mock('@/config/db', () => ({
@@ -631,36 +631,27 @@ describe('getTodayWorkoutsAction — counted sets', () => {
     expect(Object.keys(result.workouts![5][0]).sort()).toEqual(['count', 'id', 'reps', 'weight'])
   })
 
-  it('emits the identical line shape on both Today wires for the same fixture', async () => {
-    const storedLine = { id: 's1', reps: 5, weight: 135, count: 3 }
+  it('ships only the two identity keys on the exercises wire and no set lines at all', async () => {
     mockWorkoutRepo.findByDate.mockReturnValue([
       {
         id: 1,
         userId: 1,
         exerciseId: 5,
         date: '2025-01-01',
-        sets: [storedLine],
+        sets: [{ id: 's1', reps: 5, weight: 135, count: 3 }],
         createdAt: '2025-01-01T00:00:00.000Z',
         updatedAt: '2025-01-01T00:00:00.000Z',
       },
     ])
     mockGetTodayExercises.execute.mockReturnValue([
-      { exerciseId: 5, exerciseName: 'Squat', lastLog: [storedLine] },
+      { exerciseId: 5, exerciseName: 'Squat' },
     ])
 
-    const { getTodayWorkoutsAction, getTodayExercisesAction } = await import(
-      '@/features/workout/workout-server-actions'
-    )
-    const workoutsResult = await getTodayWorkoutsAction(1)
+    const { getTodayExercisesAction } = await import('@/features/workout/workout-server-actions')
     const exercisesResult = await getTodayExercisesAction(1, 0)
 
-    const workoutsLine = workoutsResult.workouts![5][0]
-    const exercisesLine = exercisesResult.exercises![0].lastLog![0]
-
-    expect(workoutsLine).toEqual(exercisesLine)
-    expect(workoutsLine).toEqual({ id: 's1', weight: 135, reps: 5, count: 3 })
-    expect(exercisesLine).toEqual({ id: 's1', weight: 135, reps: 5, count: 3 })
-    expect(Object.keys(workoutsLine).sort()).toEqual(Object.keys(exercisesLine).sort())
+    expect(exercisesResult.exercises![0]).toEqual({ exerciseId: 5, exerciseName: 'Squat' })
+    expect(Object.keys(exercisesResult.exercises![0]).sort()).toEqual(['exerciseId', 'exerciseName'])
   })
 })
 

@@ -97,7 +97,7 @@ describe('Today page save window', () => {
     mocks.logWorkoutAction.mockResolvedValue({ success: true, log: { id: 1 } })
     mocks.getTodayExercisesAction.mockResolvedValue({
       success: true,
-      exercises: [{ exerciseId: EXERCISE_ID, exerciseName: EXERCISE_NAME, lastLog: null }],
+      exercises: [{ exerciseId: EXERCISE_ID, exerciseName: EXERCISE_NAME }],
     })
     mocks.getTodayWorkoutsAction.mockResolvedValue({ success: true, workouts: {}, logIds: {} })
 
@@ -180,7 +180,7 @@ describe('Today page clear-today race', () => {
 
     mocks.getTodayExercisesAction.mockResolvedValue({
       success: true,
-      exercises: [{ exerciseId: EXERCISE_ID, exerciseName: EXERCISE_NAME, lastLog: null }],
+      exercises: [{ exerciseId: EXERCISE_ID, exerciseName: EXERCISE_NAME }],
     })
     mocks.getTodayWorkoutsAction.mockResolvedValue({ success: true, workouts: {}, logIds: {} })
     mocks.copyTodaySessionsAction.mockResolvedValue({ success: true })
