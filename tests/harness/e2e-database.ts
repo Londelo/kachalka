@@ -1,6 +1,10 @@
 import Database from 'better-sqlite3'
 import fs from 'fs'
 import path from 'path'
+// The .ts extension is what lets scripts/cleanup-test-data.js load this file under
+// plain node, which does not resolve tsconfig paths. REQUIRED_TABLES is re-exported
+// rather than restated so the spec that tests this harness asserts against the
+// contract `ensureSchema` enforces — the same list src/db/migrate.ts migrates from.
 import { REQUIRED_TABLES } from '../../src/db/required-tables.ts'
 
 export { REQUIRED_TABLES }
@@ -10,9 +14,6 @@ export type E2eDatabase = ReturnType<typeof Database>
 const DATA_DIRECTORY = 'data'
 const DATABASE_FILENAME = 'kachalka.db'
 const MIGRATIONS_DIRECTORY = path.join('src', 'db', 'migrations')
-// REQUIRED_TABLES is re-exported, not restated: the spec that tests this harness
-// asserts against the contract `ensureSchema` actually enforces, and that contract
-// is the one src/db/migrate.ts runs migrations from.
 const WIPE_ORDER = ['cleared_days', 'workout_logs', 'user_routines', 'exercises', 'users']
 
 export function openE2eDatabase(checkoutRoot: string = process.cwd()): E2eDatabase {
