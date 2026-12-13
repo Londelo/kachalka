@@ -533,6 +533,8 @@ export default function TodayPage() {
       } else {
         setClearError(res.error ?? 'Failed to clear today')
       }
+    } catch (e) {
+      setClearError(e instanceof Error ? e.message : 'Failed to clear today')
     } finally {
       setClearing(false)
       end('clear-today')
