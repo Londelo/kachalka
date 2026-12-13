@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kachalka — Today's Battle</title>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/tailwind.config.js"></script>
+  <link rel="stylesheet" href="../assets/kachalka.css" />
+</head>
+<body class="bg-background text-on-surface font-body-md">
+  <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
+    <button class="absolute left-6 top-1/2 -translate-y-1/2 flex items-center gap-2 active:scale-95" id="header-nav-btn">
+      <span class="material-symbols-outlined text-primary">menu</span>
+    </button>
+    <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
+    <a href="../index.html" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
+      <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
+      <span class="material-symbols-outlined text-primary">account_circle</span>
+    </a>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-[24px] pb-[24px]">
+    <div class="mb-8 w-full text-center">
+      <h1 class="font-headline-xl text-headline-xl uppercase text-on-surface">TODAY'S BATTLE</h1>
+      <div class="mt-2 h-1 w-full bg-on-surface"></div>
+    </div>
+
+    <div class="flex w-full flex-col gap-8">
+      <div class="border-4 border-on-surface bg-tertiary-fixed p-6" data-id="exercise-card-1">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</h2>
+            <p class="font-label-mono text-label-mono text-secondary">EXERCISE</p>
+          </div>
+          <button type="button" class="border-4 border-on-surface bg-surface-container-low p-2 font-label-mono text-label-mono uppercase neo-shadow" data-id="toggle-view-1">PAST SESSION</button>
+        </div>
+
+        <div class="mb-4 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">SET:</span>
+              <input type="text" inputmode="decimal" value="1" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-count-1-1" aria-label="Set count for Bench Press" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">LB:</span>
+              <input type="text" inputmode="decimal" value="135" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-weight-1-1" aria-label="Weight in pounds for Bench Press" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">REPS:</span>
+              <input type="text" inputmode="decimal" value="5" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-reps-1-1" aria-label="Reps for Bench Press" />
+            </div>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" data-id="remove-set-1-1" aria-label="Remove set 1 for Bench Press">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">SET:</span>
+              <input type="text" inputmode="decimal" value="2" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-count-1-2" aria-label="Set count for Bench Press" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">LB:</span>
+              <input type="text" inputmode="decimal" value="185" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-weight-1-2" aria-label="Weight in pounds for Bench Press" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">REPS:</span>
+              <input type="text" inputmode="decimal" value="5" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-reps-1-2" aria-label="Reps for Bench Press" />
+            </div>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" data-id="remove-set-1-2" aria-label="Remove set 2 for Bench Press">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">SET:</span>
+              <input type="text" inputmode="decimal" value="3" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-count-1-3" aria-label="Set count for Bench Press" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">LB:</span>
+              <input type="text" inputmode="decimal" value="225" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-weight-1-3" aria-label="Weight in pounds for Bench Press" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">REPS:</span>
+              <input type="text" inputmode="decimal" value="3" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-reps-1-3" aria-label="Reps for Bench Press" />
+            </div>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" data-id="remove-set-1-3" aria-label="Remove set 3 for Bench Press">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="mb-4 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press" data-id="add-set-1">ADD A SET</button>
+      </div>
+
+      <div class="border-4 border-on-surface bg-tertiary-fixed p-6" data-id="exercise-card-2">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-headline-md text-headline-md uppercase text-on-surface">Squat</h2>
+            <p class="font-label-mono text-label-mono text-secondary">EXERCISE</p>
+          </div>
+          <button type="button" class="border-4 border-on-surface bg-surface-container-low p-2 font-label-mono text-label-mono uppercase neo-shadow" data-id="toggle-view-2">PAST SESSION</button>
+        </div>
+
+        <div class="mb-4 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">SET:</span>
+              <input type="text" inputmode="decimal" value="1" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-count-2-1" aria-label="Set count for Squat" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">LB:</span>
+              <input type="text" inputmode="decimal" value="225" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-weight-2-1" aria-label="Weight in pounds for Squat" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">REPS:</span>
+              <input type="text" inputmode="decimal" value="5" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-reps-2-1" aria-label="Reps for Squat" />
+            </div>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" data-id="remove-set-2-1" aria-label="Remove set 1 for Squat">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">SET:</span>
+              <input type="text" inputmode="decimal" value="2" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-count-2-2" aria-label="Set count for Squat" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">LB:</span>
+              <input type="text" inputmode="decimal" value="275" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-weight-2-2" aria-label="Weight in pounds for Squat" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">REPS:</span>
+              <input type="text" inputmode="decimal" value="3" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-reps-2-2" aria-label="Reps for Squat" />
+            </div>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" data-id="remove-set-2-2" aria-label="Remove set 2 for Squat">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="mb-4 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press" data-id="add-set-2">ADD A SET</button>
+      </div>
+
+      <div class="border-4 border-on-surface bg-tertiary-fixed p-6" data-id="exercise-card-3">
+        <div class="mb-4 flex items-center justify-between">
+          <div>
+            <h2 class="font-headline-md text-headline-md uppercase text-on-surface">Deadlift</h2>
+            <p class="font-label-mono text-label-mono text-secondary">EXERCISE</p>
+          </div>
+          <button type="button" class="border-4 border-on-surface bg-surface-container-low p-2 font-label-mono text-label-mono uppercase neo-shadow" data-id="toggle-view-3">PAST SESSION</button>
+        </div>
+
+        <div class="mb-4 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">SET:</span>
+              <input type="text" inputmode="decimal" value="1" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-count-3-1" aria-label="Set count for Deadlift" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">LB:</span>
+              <input type="text" inputmode="decimal" value="315" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-weight-3-1" aria-label="Weight in pounds for Deadlift" />
+            </div>
+            <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
+              <span class="font-label-mono text-label-mono text-secondary">REPS:</span>
+              <input type="text" inputmode="decimal" value="5" placeholder="0" class="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]" data-id="set-reps-3-1" aria-label="Reps for Deadlift" />
+            </div>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" data-id="remove-set-3-1" aria-label="Remove set 1 for Deadlift">
+              <span class="material-symbols-outlined text-[14px]">delete</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="mb-4 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press" data-id="add-set-3">ADD A SET</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
