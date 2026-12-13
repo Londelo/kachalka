@@ -695,7 +695,7 @@ test('a set typed one character at a time keeps the caret and stores every chara
   // Two whole DEBOUNCE_MS windows are in this journey — the save the numbered
   // row's burst arms and the save the blank card's burst arms — each its own
   // expect.poll, on top of the mount pre-fill poll, three quiet-card waits, three
-  // card visibilities and the four keystroke bursts. The suite default is one
+  // card visibilities and the five keystroke bursts. The suite default is one
   // window's floor.
   test.setTimeout(60_000)
 
