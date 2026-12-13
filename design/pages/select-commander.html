@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kachalka — Select Commander</title>
+  <link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;700;800;900&family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../assets/tailwind.config.js"></script>
+  <link rel="stylesheet" href="../assets/kachalka.css" />
+</head>
+<body class="bg-background text-on-surface font-body-md">
+  <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
+    <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
+    <a href="../index.html" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Change commander">
+      <span class="material-symbols-outlined text-primary">account_circle</span>
+    </a>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-[24px] pb-[24px]" id="user-selection-main">
+    <div class="mb-12 flex w-full items-center justify-between border-b-4 border-on-surface pb-4" id="user-selection-title">
+      <div class="flex flex-1 flex-col items-center">
+        <h2 class="font-headline-xl text-headline-xl uppercase text-on-surface">SELECT COMMANDER</h2>
+      </div>
+    </div>
+
+    <div class="flex w-full flex-col gap-8" id="user-cards-grid">
+      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Bruno</button>
+      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Max</button>
+      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Rip</button>
+      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-red-500 py-8 text-3xl font-black uppercase text-background transition-all neo-shadow active-press hover:bg-red-600">Add User</button>
+    </div>
+  </main>
+</body>
+</html>
