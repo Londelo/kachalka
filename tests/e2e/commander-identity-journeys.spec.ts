@@ -102,6 +102,12 @@ test('a commander who taps their own card is named in the header on arrival', as
 test('the name a commander chose on SELECT COMMANDER is identical on every screen of the app', async ({
   page,
 }) => {
+  // Six expectNamedOn waits, five drawer travels and one reload, each on its own
+  // navigation — and two of the six arrivals are /today, whose mount awaits
+  // copyTodaySessionsAction before the two reads behind it. The suite default is
+  // one save window's floor, and this journey drives no save at all.
+  test.setTimeout(60_000)
+
   seedCommander('Jean-Luc')
 
   await enterAppAs(page, 'Jean-Luc')
