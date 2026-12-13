@@ -157,29 +157,34 @@ function errorOf(page: Page, exerciseId: number) {
 
 // ── the mount-effect pre-fill, and why every keystroke below waits for it ─────
 //
-// The mount effect fires getTodayExercisesAction (today/page.tsx:220) and, inside
-// its .then, getTodayWorkoutsAction (:225) — whose .then calls the BARE
-// setExerciseSets at :236. A bare set replaces the whole Map, so a keystroke typed
-// before that continuation runs is discarded: getSets (:265) falls back to
-// defaultSet() (:27, weight 0), the second fill lands on the fresh set, and the
-// debounced save posts {weight: 0, reps: 5}. That clears the blank filter at :305
-// and dies in validateSet (workout-entity.ts:17-21), so no row is ever written —
-// and the case reads back `null` and looks like a broken write path when what
+// The mount effect runs `async function loadToday` (today/page.tsx:260, fired at
+// :320), which awaits three server actions in a fixed order:
+// copyTodaySessionsAction (:264), getTodayExercisesAction (:276) and
+// getTodayWorkoutsAction (:280). The last answer is folded into a fresh Map and
+// installed by the BARE setExerciseSets at :307. A bare set replaces the whole
+// Map, so a keystroke typed before that line runs is discarded: until it lands
+// getSets (:334) serves fallbackRows — the one createBlankSetDraft() built at
+// :245 — and the replacement drops the entry the keystroke created. The debounced
+// save (:467, DEBOUNCE_MS at :24) then reads the replaced Map at :418, finds the
+// blank row the pre-fill installed, and selectSaveableDrafts (saveable-sets.ts:12,
+// called at :421) drops it, so nothing is written. The server's own refusal,
+// validateSet (workout-entity.ts:48-66), is never reached and the card stays
+// silent: the case reads back `null` and looks like a broken write path when what
 // broke was a keystroke. Under full-suite load, with a cold dev compile ahead of
 // it, the window is wide enough to lose reproducibly.
 //
-// Nothing on the screen separates the two sides of that continuation. With no log
-// stored for today the pre-fill sets the Map to an empty Map, which is what it
-// already was, and viewModes 'current' is exactly what the ?? 'current' at :407
-// renders anyway. The network is the only observable boundary. All three actions
-// POST to /today and their Next-Action ids are per-build hashes, but their
-// argument lists are not: copyTodaySessionsAction takes (userId),
-// getTodayExercisesAction takes (userId, dayOfWeek) and getTodayWorkoutsAction
-// takes (userId) alone (workout-server-actions.ts:42,:71), and the arguments
-// travel as the JSON request body. Arity therefore narrows the pre-fill to the
-// two single-argument calls, and the mount effect awaits them in a fixed order —
-// the copy before the exercises call, the workouts call after it
-// (today/page.tsx:265,:277,:281) — so position settles which one it is.
+// Nothing on the screen separates the two sides of that continuation — the
+// response arriving and the Map being replaced are different instants, and with
+// no log stored for today the pre-fill installs one blank draft per exercise
+// (:303), the same row the card was already showing. The network is the only
+// observable boundary. All three actions POST to /today and their Next-Action ids
+// are per-build hashes, but their argument lists are not: copyTodaySessionsAction
+// takes (userId), getTodayExercisesAction takes (userId, dayOfWeek) and
+// getTodayWorkoutsAction takes (userId) alone (workout-server-actions.ts:123,:70,
+// :88), and the arguments travel as the JSON request body. Arity therefore narrows
+// the pre-fill to the two single-argument calls, and the mount effect awaits them
+// in a fixed order — the copy before the two-argument exercises call, the workouts
+// call after it — so position settles which one it is.
 
 const BRUNO_USER_ID = 1
 
