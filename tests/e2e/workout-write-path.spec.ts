@@ -472,6 +472,12 @@ test('a typed set reaches the database through the surviving write path as exact
 })
 
 test('a re-save replaces the row rather than appending a second one', async ({ page }) => {
+  // Two whole DEBOUNCE_MS windows are in this journey — the save the first
+  // keystroke arms and the save the re-typed weight arms — each one its own
+  // expect.poll, on top of two mount pre-fill polls, two quiet-card waits, the
+  // navigation and the fills. The suite default is one window's floor.
+  test.setTimeout(60_000)
+
   const exerciseA = seedExerciseScheduledToday('Write Path Alpha')
 
   const session = await signInAsBruno(page)
@@ -496,6 +502,11 @@ test('a re-save replaces the row rather than appending a second one', async ({ p
 })
 
 test('a second exercise writes its own row and leaves the first untouched', async ({ page }) => {
+  // Two whole DEBOUNCE_MS windows are in this journey, one per card, each its own
+  // expect.poll — on top of two mount pre-fill polls, two quiet-card waits, two
+  // card visibilities and six fills. The suite default is one window's floor.
+  test.setTimeout(60_000)
+
   const exerciseA = seedExerciseScheduledToday('Write Path Alpha')
   const exerciseB = seedExerciseScheduledToday('Write Path Beta')
 

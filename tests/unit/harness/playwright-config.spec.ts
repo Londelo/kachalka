@@ -247,7 +247,7 @@ describe('playwright.config.ts', () => {
       const config = await loadConfigWithBaseUrl(SAFE_BASE_URL)
 
       expect(config.use?.screenshot).toBe('only-on-failure')
-      expect(config.use?.trace).toBe('on-first-retry')
+      expect(config.use?.trace).toBe('retain-on-failure')
     })
 
     it('changes no use key besides baseURL', async () => {
