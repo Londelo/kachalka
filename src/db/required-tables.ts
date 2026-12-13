@@ -1,0 +1,1 @@
+export const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs', 'cleared_days']

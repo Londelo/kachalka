@@ -2,8 +2,9 @@ import Database from 'better-sqlite3'
 import fs from 'fs'
 import path from 'path'
 import { getDatabase } from '@/config/db'
+import { REQUIRED_TABLES } from './required-tables'
 
-const REQUIRED_TABLES = ['users', 'exercises', 'user_routines', 'workout_logs', 'cleared_days']
+export { REQUIRED_TABLES }
 
 const MIGRATIONS: { file: string; creates: string[] }[] = [
   {

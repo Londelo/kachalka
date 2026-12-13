@@ -74,9 +74,7 @@ describe('runMigrations — cleared_days', () => {
 
   it('still creates the four original tables now that a fifth was added', () => {
     migrateModule.runMigrations(db)
-    expect(sqlTableNames(db)).toEqual(
-      expect.arrayContaining(['users', 'exercises', 'user_routines', 'workout_logs', 'cleared_days']),
-    )
+    expect(sqlTableNames(db)).toEqual(expect.arrayContaining(migrateModule.REQUIRED_TABLES))
   })
 
   it('creates cleared_days on a legacy four-table database that lacks it', () => {
