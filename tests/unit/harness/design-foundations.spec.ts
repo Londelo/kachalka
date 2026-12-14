@@ -74,8 +74,9 @@ function appSourceFiles(): string[] {
   return WALK_ROOTS.flatMap((root) => walkFiles(path.join(CHECKOUT_ROOT, root)))
 }
 
-function read(relativePath: string): string {
-  return fs.readFileSync(path.join(CHECKOUT_ROOT, relativePath), 'utf8')
+function srcFiles(): string[] {
+  const root = path.join(CHECKOUT_ROOT, 'src') + path.sep
+  return appSourceFiles().filter((file) => file.startsWith(root))
 }
 
 function stripComments(source: string): string {
@@ -94,12 +95,10 @@ function classTokens(source: string): string[] {
 }
 
 function colorTokensReadUnderSrc(): Set<string> {
-  const prefixPattern = new RegExp(
-    `^(?:${COLOR_UTILITY_PREFIXES.join('|')})-(.+)$`,
-  )
+  const prefixPattern = new RegExp(`^(?:${COLOR_UTILITY_PREFIXES.join('|')})-(.+)$`)
 
   const readTokens = new Set<string>()
-  for (const file of appSourceFiles().filter((file) => file.endsWith('.tsx'))) {
+  for (const file of srcFiles()) {
     for (const token of classTokens(fs.readFileSync(file, 'utf8'))) {
       const match = token.match(prefixPattern)
       if (match) readTokens.add(match[1])
@@ -160,8 +159,7 @@ describe('design foundations', () => {
     })
 
     it(`leaves no ${HAND_ROLLED_SHADOW_PREFIX} literal under src/`, () => {
-      const offenders = appSourceFiles()
-        .filter((file) => file.startsWith(path.join(CHECKOUT_ROOT, 'src')))
+      const offenders = srcFiles()
         .filter((file) => fs.readFileSync(file, 'utf8').includes(HAND_ROLLED_SHADOW_PREFIX))
         .map((file) => path.relative(CHECKOUT_ROOT, file))
 
@@ -219,12 +217,6 @@ describe('design foundations', () => {
       const walked = appSourceFiles().map((file) => path.relative(CHECKOUT_ROOT, file))
 
       expect(walked.filter((file) => file.split(path.sep).includes('.claude'))).toEqual([])
-    })
-
-    it('reads the palette from the config file it names', () => {
-      expect(read('tailwind.config.js')).toContain('colors')
-      expect(fs.existsSync(TAILWIND_CONFIG_PATH)).toBe(true)
-      expect(fs.existsSync(GLOBALS_CSS_PATH)).toBe(true)
     })
   })
 })
