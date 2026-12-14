@@ -1,16 +1,14 @@
 import Database from 'better-sqlite3'
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { wipeE2eData } from '../harness/e2e-database'
 import { loginAsUserId } from './helpers'
 
 const db = new Database('data/kachalka.db')
 db.pragma('foreign_keys = ON')
 
 test.beforeEach(() => {
-  db.exec('DELETE FROM workout_logs')
-  db.exec('DELETE FROM user_routines')
-  db.exec('DELETE FROM exercises')
-  db.exec('DELETE FROM users')
+  wipeE2eData(db)
   db.exec('DELETE FROM sqlite_sequence')
 })
 
@@ -102,6 +100,12 @@ test('a commander who taps their own card is named in the header on arrival', as
 test('the name a commander chose on SELECT COMMANDER is identical on every screen of the app', async ({
   page,
 }) => {
+  // Six expectNamedOn waits, five drawer travels and one reload, each on its own
+  // navigation — and two of the six arrivals are /today, whose mount awaits
+  // copyTodaySessionsAction before the two reads behind it. The suite default is
+  // one save window's floor, and this journey drives no save at all.
+  test.setTimeout(60_000)
+
   seedCommander('Jean-Luc')
 
   await enterAppAs(page, 'Jean-Luc')

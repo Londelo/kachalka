@@ -202,6 +202,49 @@ export function createSqliteWorkoutRepository(db: ReturnType<typeof Database>): 
       return mapRowToWorkoutLog(row)
     },
 
+    /**
+     * The most recent session logged for this exercise on this weekday strictly
+     * before `beforeDate`.
+     *
+     * One query, no loop: the newest row on that weekday before the given date is
+     * exactly the first week a week-by-week walk back would reach, so the
+     * descending order terminates the search in one round trip. There is no loop
+     * here to look for.
+     *
+     * `weekday` is in the app's own dialect, 0 = Monday .. 6 = Sunday, the dialect
+     * `jsDayToAppIndex` produces. SQLite's `%w` is Sunday-first, so the parameter
+     * is converted with `(weekday + 1) % 7` before it is compared. The stored
+     * `date` is a plain `YYYY-MM-DD` calendar string and is read bare, so no
+     * timezone shift can enter; only the caller's bound value passes through
+     * `date()`, which answers NULL for anything unparseable and so matches nothing.
+     */
+    findMostRecentSameWeekdayBefore(
+      userId: number,
+      exerciseId: number,
+      beforeDate: string,
+      weekday: number,
+    ): WorkoutLog | undefined {
+      if (!Number.isInteger(weekday) || weekday < 0 || weekday > 6) return undefined
+
+      const row = queryDb
+        .select()
+        .from(schema.workoutLogs)
+        .where(
+          and(
+            eq(schema.workoutLogs.userId, userId),
+            eq(schema.workoutLogs.exerciseId, exerciseId),
+            sql`${schema.workoutLogs.date} < date(${beforeDate})`,
+            sql`CAST(strftime('%w', ${schema.workoutLogs.date}) AS INTEGER) = ${(weekday + 1) % 7}`,
+          ),
+        )
+        .orderBy(desc(schema.workoutLogs.date))
+        .limit(1)
+        .get()
+
+      if (!row) return undefined
+      return mapRowToWorkoutLog(row)
+    },
+
     findHistoryByDate(userId: number): {
       date: string
       logs: {

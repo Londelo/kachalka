@@ -162,14 +162,6 @@ function addButtonOf(page: Page, exerciseId: number) {
   return page.locator(`[data-id="add-set-${exerciseId}"]`)
 }
 
-function pastRowOf(page: Page, exerciseId: number, weight: number, reps: number) {
-  return page.locator(`[data-id="past-session-line-${exerciseId}-${weight}-${reps}"]`)
-}
-
-function toggleViewOf(page: Page, exerciseId: number) {
-  return page.locator(`[data-id="toggle-view-${exerciseId}"]`)
-}
-
 async function openDrawer(page: Page): Promise<void> {
   await page.locator('#header-nav-btn').click()
 }
@@ -430,7 +422,7 @@ test.beforeEach(() => {
   )
 })
 
-test('a count typed once on Today reads the same number in the past view, the War Logs day, and the Force Progression bar', async ({
+test('a count typed once on Today reads the same number in the War Logs day and the Force Progression bar', async ({
   page,
 }) => {
   const exerciseId = seedExerciseScheduledToday('Back Squat')
@@ -447,16 +439,6 @@ test('a count typed once on Today reads the same number in the past view, the Wa
 
   await expectRowValues(page, exerciseId, 'Back Squat', { count: '4', weight: '185', reps: '6' })
   await expectRowValues(page, exerciseId, 'Back Squat', { count: '2', weight: '95', reps: '8' }, 1)
-
-  await toggleViewOf(page, exerciseId).click()
-  await expect(pastRowOf(page, exerciseId, 185, 6)).toHaveAttribute(
-    'aria-label',
-    '4 sets at 185 pounds for 6 reps',
-  )
-  await expect(pastRowOf(page, exerciseId, 95, 8)).toHaveAttribute(
-    'aria-label',
-    '2 sets at 95 pounds for 8 reps',
-  )
 
   session.prefillResponses.length = 0
   await page.reload()
@@ -523,16 +505,6 @@ test('a row stored before set counts existed reads as one set on every screen an
   await signInAsBruno(page)
   await expect(cardOf(page, exerciseId)).toBeVisible()
 
-  await toggleViewOf(page, exerciseId).click()
-  await expect(pastRowOf(page, exerciseId, 225, 3)).toHaveAttribute(
-    'aria-label',
-    '1 set at 225 pounds for 3 reps',
-  )
-  await expect(pastRowOf(page, exerciseId, 135, 10)).toHaveAttribute(
-    'aria-label',
-    '1 set at 135 pounds for 10 reps',
-  )
-
   await walkTo(page, 'HISTORY', '/history')
   const day = historyDay(page)
   await expect(day.locator(`[data-id="history-exercise-sets-${seededRow.id}"]`)).toHaveText('2')
@@ -585,16 +557,6 @@ test('a fractional set count floors to the same whole number on every screen', a
       { weight: 135, reps: 5, count: 2.7 },
       { weight: 95, reps: 8, count: 1.5 },
     ],
-  )
-
-  await toggleViewOf(page, exerciseId).click()
-  await expect(pastRowOf(page, exerciseId, 135, 5)).toHaveAttribute(
-    'aria-label',
-    '2 sets at 135 pounds for 5 reps',
-  )
-  await expect(pastRowOf(page, exerciseId, 95, 8)).toHaveAttribute(
-    'aria-label',
-    '1 set at 95 pounds for 8 reps',
   )
 
   await walkTo(page, 'HISTORY', '/history')

@@ -10,6 +10,7 @@ export function getTodayISO(): string {
   return formatDate(new Date())
 }
 
+/** Calendar date of a moment read from its local getters; formatDate/getTodayISO read UTC and can name a different day near midnight */
 export function getTodayLocalDate(date: Date = new Date()): string {
   const y = date.getFullYear()
   const m = String(date.getMonth() + 1).padStart(2, '0')

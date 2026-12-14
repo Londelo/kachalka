@@ -46,18 +46,21 @@ function createWorkoutLog(
   stmt.run(1, exerciseId, date, storage === 'production' ? JSON.stringify(jsonSets) : jsonSets)
 }
 
+// Narrower than wipeE2eData: this spec owns one commander. cleared_days must go before
+// users — its foreign key is ON DELETE no action, so a surviving marker refuses the delete.
 function cleanupBruno(): void {
   db.prepare('DELETE FROM workout_logs WHERE user_id = ?').run(1)
   db.prepare('DELETE FROM user_routines WHERE user_id = ?').run(1)
   db.prepare('DELETE FROM exercises WHERE user_id = ?').run(1)
+  db.prepare('DELETE FROM cleared_days WHERE user_id = ?').run(1)
   db.prepare('DELETE FROM users WHERE id = ?').run(1)
-  db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users', 'exercises', 'workout_logs', 'user_routines')")
+  db.exec('DELETE FROM sqlite_sequence')
 }
 
 test.beforeEach(async ({ page }) => {
   ensureSchema(db, process.cwd())
   db.prepare('INSERT OR REPLACE INTO users (id, name, is_active) VALUES (1, ?, ?)').run('Bruno', 1)
-  db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users', 'exercises')")
+  db.exec('DELETE FROM sqlite_sequence')
 })
 
 test.afterEach(() => {

@@ -34,6 +34,19 @@ export const userRoutines = sqliteTable(
   ],
 )
 
+export const clearedDays = sqliteTable(
+  'cleared_days',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id').references(() => users.id).notNull(),
+    date: text('date').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(new Date()),
+  },
+  (t) => [
+    unique('cleared_day_unique').on(t.userId, t.date),
+  ],
+)
+
 export const workoutLogs = sqliteTable('workout_logs', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   userId: integer('user_id').references(() => users.id).notNull(),

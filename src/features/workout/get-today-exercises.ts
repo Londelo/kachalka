@@ -13,7 +13,6 @@ export function getTodayExercisesUseCase(
     execute(userId: number, dayOfWeek: number): Array<{
       exerciseId: number
       exerciseName: string
-      lastLog: { id: string; weight: number; reps: number; count?: number }[] | null
     }> {
       const allAssignments = routineRepo.findAllByUser(userId)
       const todayDay = numberToDayOfWeek(dayOfWeek)
@@ -24,21 +23,10 @@ export function getTodayExercisesUseCase(
 
       return todayAssignments.map((assignment: RoutineAssignment) => {
         const exercise = exerciseRepo.findById(assignment.exerciseId)
-        const lastLog = exercise
-          ? workoutRepo.findLatestForExercise(userId, assignment.exerciseId)
-          : null
 
         return {
           exerciseId: assignment.exerciseId,
           exerciseName: exercise?.name ?? 'UNKNOWN',
-          lastLog: lastLog
-            ? lastLog.sets.map((s) => ({
-                id: s.id,
-                weight: s.weight,
-                reps: s.reps,
-                count: s.count,
-              }))
-            : null,
         }
       })
     },

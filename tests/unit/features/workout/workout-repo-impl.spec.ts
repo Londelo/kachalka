@@ -800,3 +800,274 @@ describe('findHistoryByDate — counted sets', () => {
     expect(historyLog.volume).toBe(volumeOf(stored))
   })
 })
+
+/**
+ * The read the same-weekday copy stands on: "the most recent session this lifter
+ * logged for this exercise on this weekday, strictly before this date".
+ *
+ * Two edges are dangerous and everything else is plumbing. The strict-before
+ * boundary — a copy must never be able to read today's own row, or pressing COPY
+ * twice duplicates a session onto itself. And the weekday predicate — a copy must
+ * never be able to drag a Tuesday's session onto a Saturday. The weekday arrives in
+ * the app's own dialect (0 = Monday … 6 = Sunday) and SQLite's `%w` is Sunday-first,
+ * so the conversion `(weekday + 1) % 7` has two wrap points, Monday and Sunday, and
+ * an off-by-one there is invisible everywhere except at exactly those two indices.
+ *
+ * Real SQL against in-memory SQLite, seeded through the repository's own `create` so
+ * the stored `sets` column is written the way production writes it. No stubs: the
+ * whole point is that the `strftime` predicate is right.
+ */
+describe('findMostRecentSameWeekdayBefore', () => {
+  /** A Saturday — verified against SQLite: strftime('%w', '2026-12-05') = 6. */
+  const T = '2026-12-05'
+  const MONDAY = 0
+  const TUESDAY = 1
+  const FRIDAY = 4
+  const SATURDAY = 5
+  const SUNDAY = 6
+
+  let userId: number
+  let exerciseId: number
+
+  const seedUser = (name: string): number =>
+    Number(db!.prepare('INSERT INTO users (name) VALUES (?)').run(name).lastInsertRowid)
+
+  const seedExercise = (ownerId: number, name: string): number =>
+    Number(
+      db!.prepare('INSERT INTO exercises (name, user_id) VALUES (?, ?)').run(name, ownerId).lastInsertRowid,
+    )
+
+  const seedLog = (
+    logUserId: number,
+    logExerciseId: number,
+    date: string,
+    sets: WorkoutSet[],
+  ) => repo.create({ userId: logUserId, exerciseId: logExerciseId, date, sets })
+
+  const find = (beforeDate: string, weekday: number, who = userId, what = exerciseId) =>
+    repo.findMostRecentSameWeekdayBefore(who, what, beforeDate, weekday)
+
+  beforeEach(() => {
+    resetDb()
+    userId = seedUser('Alice')
+    exerciseId = seedExercise(userId, 'Squat')
+  })
+
+  afterEach(() => {
+    if (db) db.close()
+  })
+
+  /**
+   * The ticket's base fixture: two older Saturdays, one Saturday one week back, one
+   * Friday the day before T, and a Saturday row on T itself. The T row is the trap —
+   * it is the newest Saturday in the table and it must never be the answer.
+   */
+  const seedBaseFixture = () => {
+    seedLog(userId, exerciseId, '2026-11-28', [{ id: 'a', weight: 100, reps: 5, count: 3 }])
+    seedLog(userId, exerciseId, '2026-11-21', [{ id: 'b', weight: 90, reps: 5, count: 2 }])
+    seedLog(userId, exerciseId, '2026-12-04', [{ id: 'c', weight: 80, reps: 8, count: 1 }])
+    return seedLog(userId, exerciseId, T, [{ id: 'd', weight: 110, reps: 3, count: 4 }])
+  }
+
+  it('returns the newest row on that weekday strictly before the reference date', () => {
+    seedBaseFixture()
+
+    const log = find(T, SATURDAY)
+
+    expect(log?.date).toBe('2026-11-28')
+    expect(log?.sets[0].weight).toBe(100)
+  })
+
+  it('skips a nearer row on a different weekday to reach the newest one on the requested weekday', () => {
+    seedBaseFixture()
+
+    // 2026-12-04 (Friday) is nearer to T than 2026-11-28 (Saturday), so a read whose
+    // weekday predicate had been dropped would answer with the Friday row here.
+    const log = find(T, SATURDAY)
+
+    expect(log?.date).toBe('2026-11-28')
+  })
+
+  it('never returns a row sitting on the reference date itself', () => {
+    // Isolated on purpose: the only Saturday in the table is T's own row, so the
+    // strict-before boundary is the sole thing standing between this and an answer.
+    seedLog(userId, exerciseId, T, [{ id: 'd', weight: 110, reps: 3, count: 4 }])
+
+    expect(find(T, SATURDAY)).toBeUndefined()
+  })
+
+  it('returns the newer of several Fridays, never the older', () => {
+    seedBaseFixture()
+    seedLog(userId, exerciseId, '2026-11-27', [{ id: 'e', weight: 60, reps: 12, count: 5 }])
+
+    const log = find(T, FRIDAY)
+
+    expect(log?.date).toBe('2026-12-04')
+    expect(log?.sets[0].weight).toBe(80)
+  })
+
+  it('answers undefined for a weekday no row falls on', () => {
+    seedBaseFixture()
+
+    expect(find(T, TUESDAY)).toBeUndefined()
+  })
+
+  it('matches Monday at the app-index 0 wrap', () => {
+    // App 0 must reach SQLite %w 1. An off-by-one here silently makes Monday the
+    // only weekday the copy can never find.
+    seedLog(userId, exerciseId, '2026-11-30', [{ id: 'm', weight: 120, reps: 5, count: 1 }])
+
+    const log = find(T, MONDAY)
+
+    expect(log?.date).toBe('2026-11-30')
+    expect(log?.sets[0].weight).toBe(120)
+  })
+
+  it('matches Sunday at the app-index 6 wrap', () => {
+    // App 6 must wrap to SQLite %w 0. Without the modulo, Sunday asks for %w 7 and
+    // matches nothing forever.
+    seedLog(userId, exerciseId, '2026-11-29', [{ id: 's', weight: 140, reps: 3, count: 2 }])
+
+    const log = find(T, SUNDAY)
+
+    expect(log?.date).toBe('2026-11-29')
+    expect(log?.sets[0].weight).toBe(140)
+  })
+
+  it('ignores a nearer row belonging to another user', () => {
+    seedLog(userId, exerciseId, '2026-11-27', [{ id: 'mine', weight: 100, reps: 5, count: 1 }])
+
+    const otherUser = seedUser('Bob')
+    const otherExercise = seedExercise(otherUser, 'Squat')
+    seedLog(otherUser, otherExercise, '2026-12-04', [{ id: 'theirs', weight: 999, reps: 1, count: 1 }])
+
+    const log = find(T, FRIDAY)
+
+    expect(log?.date).toBe('2026-11-27')
+    expect(log?.userId).toBe(userId)
+  })
+
+  it('ignores a nearer row belonging to another exercise', () => {
+    seedLog(userId, exerciseId, '2026-11-27', [{ id: 'mine', weight: 100, reps: 5, count: 1 }])
+
+    const otherExercise = seedExercise(userId, 'Deadlift')
+    seedLog(userId, otherExercise, '2026-12-04', [{ id: 'theirs', weight: 999, reps: 1, count: 1 }])
+
+    const log = find(T, FRIDAY)
+
+    expect(log?.date).toBe('2026-11-27')
+    expect(log?.exerciseId).toBe(exerciseId)
+  })
+
+  it('returns the stored row: integer id, its own ids and date, sets decoded to an array', () => {
+    const stored: WorkoutSet[] = [{ id: 'c', weight: 80, reps: 8, count: 1 }]
+    const created = seedLog(userId, exerciseId, '2026-12-04', stored)
+
+    const log = find(T, FRIDAY)
+
+    expect(log).toBeDefined()
+    expect(log!.id).toBe(created.id)
+    expect(Number.isInteger(log!.id)).toBe(true)
+    expect(log!.userId).toBe(userId)
+    expect(log!.exerciseId).toBe(exerciseId)
+    expect(log!.date).toBe('2026-12-04')
+    expect(Array.isArray(log!.sets)).toBe(true)
+    expect(log!.sets).toStrictEqual(stored)
+  })
+
+  it('hands back a stored line with no count still without one', () => {
+    // This door materialises nothing. Giving a count-less line a count is the use
+    // case's job, so a door that helps out here would make the copy invent a tally.
+    seedLog(userId, exerciseId, '2026-12-04', [{ id: 'x', weight: 70, reps: 10 }])
+
+    const log = find(T, FRIDAY)
+
+    expect(log?.sets).toStrictEqual([{ id: 'x', weight: 70, reps: 10 }])
+    expect(log?.sets[0]).not.toHaveProperty('count')
+  })
+
+  const noMatchCases: {
+    name: string
+    seed?: () => void
+    userId?: number
+    exerciseId?: number
+    beforeDate: string
+    weekday: number
+  }[] = [
+    { name: 'an empty table', beforeDate: T, weekday: SATURDAY },
+    {
+      name: 'a table holding only other weekdays',
+      seed: () => seedLog(userId, exerciseId, '2026-12-04', [{ id: 'c', weight: 80, reps: 8 }]),
+      beforeDate: T,
+      weekday: MONDAY,
+    },
+    {
+      name: 'a matching row in the future',
+      seed: () => seedLog(userId, exerciseId, '2026-12-12', [{ id: 'f', weight: 80, reps: 8 }]),
+      beforeDate: T,
+      weekday: SATURDAY,
+    },
+    {
+      name: 'an unknown userId',
+      seed: () => seedLog(userId, exerciseId, '2026-11-28', [{ id: 'a', weight: 100, reps: 5 }]),
+      userId: 9999,
+      beforeDate: T,
+      weekday: SATURDAY,
+    },
+    {
+      name: 'an unknown exerciseId',
+      seed: () => seedLog(userId, exerciseId, '2026-11-28', [{ id: 'a', weight: 100, reps: 5 }]),
+      exerciseId: 9999,
+      beforeDate: T,
+      weekday: SATURDAY,
+    },
+    {
+      name: 'both ids unknown',
+      seed: () => seedLog(userId, exerciseId, '2026-11-28', [{ id: 'a', weight: 100, reps: 5 }]),
+      userId: 9999,
+      exerciseId: 9999,
+      beforeDate: T,
+      weekday: SATURDAY,
+    },
+    { name: 'an empty beforeDate', beforeDate: '', weekday: SATURDAY },
+    { name: 'a beforeDate that is not a date', beforeDate: 'not-a-date', weekday: SATURDAY },
+    { name: 'a well-formed beforeDate that is not a real day', beforeDate: '2026-02-30', weekday: SATURDAY },
+    {
+      // Seeded with a Sunday row on purpose: an unguarded `-1` wraps through
+      // `(weekday + 1) % 7` to SQLite %w 0 and would answer with this row.
+      name: 'a negative weekday',
+      seed: () => seedLog(userId, exerciseId, '2026-11-29', [{ id: 's', weight: 140, reps: 3 }]),
+      beforeDate: T,
+      weekday: -1,
+    },
+    {
+      // And a Monday row: an unguarded `7` wraps to SQLite %w 1 and would answer
+      // with this one.
+      name: 'a weekday above the range',
+      seed: () => seedLog(userId, exerciseId, '2026-11-30', [{ id: 'm', weight: 120, reps: 5 }]),
+      beforeDate: T,
+      weekday: 7,
+    },
+    {
+      name: 'a non-integer weekday',
+      seed: () => seedLog(userId, exerciseId, '2026-11-28', [{ id: 'a', weight: 100, reps: 5 }]),
+      beforeDate: T,
+      weekday: 5.5,
+    },
+  ]
+
+  it.each(noMatchCases)('answers undefined and never throws for $name', (testCase) => {
+    testCase.seed?.()
+
+    const call = () =>
+      repo.findMostRecentSameWeekdayBefore(
+        testCase.userId ?? userId,
+        testCase.exerciseId ?? exerciseId,
+        testCase.beforeDate,
+        testCase.weekday,
+      )
+
+    expect(call).not.toThrow()
+    expect(call()).toBeUndefined()
+  })
+})

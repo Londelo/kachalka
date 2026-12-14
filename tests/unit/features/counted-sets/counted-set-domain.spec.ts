@@ -7,6 +7,7 @@ import { createSqliteWorkoutRepository } from '@/features/workout/workout-repo-i
 import { createSqliteRoutineRepository } from '@/features/routine/routine-repo-impl'
 import { createSqliteExerciseRepository } from '@/features/exercise/exercise-repo-impl'
 import { createSqliteChartRepository } from '@/features/chart/chart-repo-impl'
+import { createSqliteClearedDayRepository } from '@/features/workout/cleared-day-repo-impl'
 import { logWorkoutUseCase } from '@/features/workout/log-workout'
 import { getTodayExercisesUseCase } from '@/features/workout/get-today-exercises'
 import { calculateVolume, getSetCount } from '@/features/workout/workout-entity'
@@ -29,6 +30,7 @@ let workoutRepo: ReturnType<typeof createSqliteWorkoutRepository>
 let routineRepo: ReturnType<typeof createSqliteRoutineRepository>
 let exerciseRepo: ReturnType<typeof createSqliteExerciseRepository>
 let chartRepo: ReturnType<typeof createSqliteChartRepository>
+let clearedDayRepo: ReturnType<typeof createSqliteClearedDayRepository>
 let userId: number
 let exerciseId: number
 
@@ -58,6 +60,7 @@ function resetDb(): void {
   routineRepo = createSqliteRoutineRepository(db)
   exerciseRepo = createSqliteExerciseRepository(db)
   chartRepo = createSqliteChartRepository(db)
+  clearedDayRepo = createSqliteClearedDayRepository(db)
 
   userId = Number(
     db.prepare('INSERT INTO users (name) VALUES (?)').run('Bruno').lastInsertRowid,
@@ -78,7 +81,7 @@ function assignToMonday(): void {
 }
 
 function writeThroughTheRealPath(sets: WorkoutSet[]): void {
-  logWorkoutUseCase(workoutRepo).execute(userId, exerciseId, TODAY, sets)
+  logWorkoutUseCase(workoutRepo, clearedDayRepo).execute(userId, exerciseId, TODAY, sets)
 }
 
 function insertLegacyRow(lines: { id: string; reps: number; weight: number }[]): void {
@@ -115,11 +118,12 @@ async function volumeFromEveryReader(): Promise<Record<string, number>> {
   const { getTodayWorkoutsAction } = await import('@/features/workout/workout-server-actions')
   const workouts = (await getTodayWorkoutsAction(userId)).workouts
 
+  expect(today).toEqual({ exerciseId, exerciseName: 'Bench Press' })
+
   return {
     findByDateAndExercise: calculateVolume(byDateAndExercise!.sets),
     findAllByUser: calculateVolume(byUser[0]!.sets),
     findHistoryByDate: history[0]!.logs[0]!.volume,
-    getTodayExercisesUseCase: calculateVolume(today!.lastLog!),
     getTodayWorkoutsAction: calculateVolume(workouts![exerciseId]!),
     chartGetVolumeByDate: chartPoints[0]!.volume,
     chartGetPeakVolume: chartRepo.getPeakVolume(userId, exerciseId),
@@ -190,11 +194,12 @@ async function countFromEveryReader(): Promise<Record<string, DoorReading>> {
   const { getTodayWorkoutsAction } = await import('@/features/workout/workout-server-actions')
   const workouts = (await getTodayWorkoutsAction(userId)).workouts
 
+  expect(today).toEqual({ exerciseId, exerciseName: 'Bench Press' })
+
   return {
     findByDateAndExercise: readDoor(byDateAndExercise!.sets),
     findAllByUser: readDoor(byUser[0]!.sets),
     findHistoryByDate: readDoor(history[0]!.logs[0]!.sets),
-    getTodayExercisesUseCase: readDoor(today!.lastLog!),
     getTodayWorkoutsAction: readDoor(workouts![exerciseId]!),
     chartGetVolumeByDate: readDoor(chartPoints[0]!.sets),
   }
@@ -252,7 +257,6 @@ describe('journey 1 — one counted write, every reader agrees', () => {
       findByDateAndExercise: 2025,
       findAllByUser: 2025,
       findHistoryByDate: 2025,
-      getTodayExercisesUseCase: 2025,
       getTodayWorkoutsAction: 2025,
       chartGetVolumeByDate: 2025,
       chartGetPeakVolume: 2025,
@@ -268,7 +272,6 @@ describe('journey 1 — one counted write, every reader agrees', () => {
       findByDateAndExercise: { totalSets: 3, lineCount: 1, firstCount: 3 },
       findAllByUser: { totalSets: 3, lineCount: 1, firstCount: 3 },
       findHistoryByDate: { totalSets: 3, lineCount: 1, firstCount: 3 },
-      getTodayExercisesUseCase: { totalSets: 3, lineCount: 1, firstCount: 3 },
       getTodayWorkoutsAction: { totalSets: 3, lineCount: 1, firstCount: 3 },
       chartGetVolumeByDate: { totalSets: 3, lineCount: 1, firstCount: 3 },
     })
@@ -285,7 +288,6 @@ describe('journey 2 — legacy equivalence, the no-regression spine', () => {
       findByDateAndExercise: 675,
       findAllByUser: 675,
       findHistoryByDate: 675,
-      getTodayExercisesUseCase: 675,
       getTodayWorkoutsAction: 675,
       chartGetVolumeByDate: 675,
       chartGetPeakVolume: 675,
@@ -301,7 +303,6 @@ describe('journey 2 — legacy equivalence, the no-regression spine', () => {
       findByDateAndExercise: { totalSets: 1, lineCount: 1, firstCount: undefined },
       findAllByUser: { totalSets: 1, lineCount: 1, firstCount: undefined },
       findHistoryByDate: { totalSets: 1, lineCount: 1, firstCount: undefined },
-      getTodayExercisesUseCase: { totalSets: 1, lineCount: 1, firstCount: undefined },
       getTodayWorkoutsAction: { totalSets: 1, lineCount: 1, firstCount: undefined },
       chartGetVolumeByDate: { totalSets: 1, lineCount: 1, firstCount: undefined },
     })
@@ -336,7 +337,6 @@ describe('journey 2 — legacy equivalence, the no-regression spine', () => {
       findByDateAndExercise: { totalSets: 3, lineCount: 3, firstCount: undefined },
       findAllByUser: { totalSets: 3, lineCount: 3, firstCount: undefined },
       findHistoryByDate: { totalSets: 3, lineCount: 3, firstCount: undefined },
-      getTodayExercisesUseCase: { totalSets: 3, lineCount: 3, firstCount: undefined },
       getTodayWorkoutsAction: { totalSets: 3, lineCount: 3, firstCount: undefined },
       chartGetVolumeByDate: { totalSets: 3, lineCount: 3, firstCount: undefined },
     })
@@ -489,7 +489,6 @@ describe('journey 3 — the collapse journey', () => {
       findByDateAndExercise: 2000,
       findAllByUser: 2000,
       findHistoryByDate: 2000,
-      getTodayExercisesUseCase: 2000,
       getTodayWorkoutsAction: 2000,
       chartGetVolumeByDate: 2000,
       chartGetPeakVolume: 2000,
@@ -498,7 +497,6 @@ describe('journey 3 — the collapse journey', () => {
       findByDateAndExercise: { totalSets: 4, lineCount: 1, firstCount: 4 },
       findAllByUser: { totalSets: 4, lineCount: 1, firstCount: 4 },
       findHistoryByDate: { totalSets: 4, lineCount: 1, firstCount: 4 },
-      getTodayExercisesUseCase: { totalSets: 4, lineCount: 1, firstCount: 4 },
       getTodayWorkoutsAction: { totalSets: 4, lineCount: 1, firstCount: 4 },
       chartGetVolumeByDate: { totalSets: 4, lineCount: 1, firstCount: 4 },
     })
@@ -521,10 +519,6 @@ describe('journey 3 — the collapse journey', () => {
     expect(workoutRepo.findByDateAndExercise(userId, TODAY, exerciseId)!.sets).toHaveLength(2)
     expect(workoutRepo.findAllByUser(userId)[0]!.sets).toHaveLength(2)
     expect(workoutRepo.findHistoryByDate(userId)[0]!.logs[0]!.sets).toHaveLength(2)
-    expect(
-      getTodayExercisesUseCase(routineRepo, workoutRepo, exerciseRepo).execute(userId, MONDAY)[0]!
-        .lastLog,
-    ).toHaveLength(2)
     expect(chartRepo.getVolumeByDate(userId, exerciseId, 'ALL')[0]!.sets).toHaveLength(2)
     expect(workouts![exerciseId]).toHaveLength(2)
 
@@ -538,7 +532,6 @@ describe('journey 3 — the collapse journey', () => {
       findByDateAndExercise: { totalSets: 5, lineCount: 2, firstCount: 2 },
       findAllByUser: { totalSets: 5, lineCount: 2, firstCount: 2 },
       findHistoryByDate: { totalSets: 5, lineCount: 2, firstCount: 2 },
-      getTodayExercisesUseCase: { totalSets: 5, lineCount: 2, firstCount: 2 },
       getTodayWorkoutsAction: { totalSets: 5, lineCount: 2, firstCount: 2 },
       chartGetVolumeByDate: { totalSets: 5, lineCount: 2, firstCount: 2 },
     })
@@ -658,7 +651,6 @@ describe('journey 5 — the fractional journey', () => {
       findByDateAndExercise: 1350,
       findAllByUser: 1350,
       findHistoryByDate: 1350,
-      getTodayExercisesUseCase: 1350,
       getTodayWorkoutsAction: 1350,
       chartGetVolumeByDate: 1350,
       chartGetPeakVolume: 1350,
@@ -667,7 +659,6 @@ describe('journey 5 — the fractional journey', () => {
       findByDateAndExercise: { totalSets: 2, lineCount: 1, firstCount: 2 },
       findAllByUser: { totalSets: 2, lineCount: 1, firstCount: 2 },
       findHistoryByDate: { totalSets: 2, lineCount: 1, firstCount: 2 },
-      getTodayExercisesUseCase: { totalSets: 2, lineCount: 1, firstCount: 2 },
       getTodayWorkoutsAction: { totalSets: 2, lineCount: 1, firstCount: 2 },
       chartGetVolumeByDate: { totalSets: 2, lineCount: 1, firstCount: 2 },
     })

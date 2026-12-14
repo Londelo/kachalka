@@ -19,7 +19,11 @@ export default defineConfig({
   use: {
     baseURL: getE2eBaseUrl(),
     screenshot: 'only-on-failure',
-    trace: 'on-first-retry',
+    // 'on-first-retry' needs a retry to keep a trace for, and this file sets no
+    // `retries`, so the default of 0 meant a killed test left a screenshot and
+    // nothing else. A trace is the only artifact that names the step which ate
+    // the budget, so it is retained on the failure itself.
+    trace: 'retain-on-failure',
   },
   projects: [
     {
