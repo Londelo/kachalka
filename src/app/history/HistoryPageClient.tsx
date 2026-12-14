@@ -239,7 +239,7 @@ export default function HistoryPageClient() {
               <h3 className="font-headline-md text-headline-md uppercase text-on-surface">
                 {selectedLog.log.exerciseName}
               </h3>
-              <div className="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow-sm inline-block">
+              <div className="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow inline-block">
                 <span className="font-label-bold text-label-bold uppercase text-on-primary">
                   {formatDate(selectedLog.date)}
                 </span>

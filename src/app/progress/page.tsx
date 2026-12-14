@@ -152,7 +152,7 @@ export default function ProgressPage() {
             <select
               value={selectedExerciseId ?? ''}
               onChange={handleExerciseChange}
-              className="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+              className="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
             >
               <option value="">ALL EXERCISES</option>
               {exercises.map((ex) => (
@@ -177,7 +177,7 @@ export default function ProgressPage() {
               className={`flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
                 range === r
                   ? 'bg-primary text-on-primary'
-                  : 'bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]'
+                  : 'bg-background text-on-surface neo-shadow'
               }`}
             >
               {r}
@@ -195,7 +195,7 @@ export default function ProgressPage() {
               className={`flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
                 granularity === g
                   ? 'bg-primary text-on-primary'
-                  : 'bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]'
+                  : 'bg-background text-on-surface neo-shadow'
               }`}
             >
               {g}
@@ -205,7 +205,7 @@ export default function ProgressPage() {
 
         {/* Empty State */}
         {!loading && dataPoints.length === 0 && (
-          <div id="progress-empty" className="mt-8 w-full border-4 border-on-surface bg-surface-container-low p-8 text-center shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">
+          <div id="progress-empty" className="mt-8 w-full border-4 border-on-surface bg-surface-container-low p-8 text-center neo-shadow">
             <span className="material-symbols-outlined text-[48px] text-on-surface-variant">analytics</span>
             <p className="mt-2 font-headline-md text-headline-md uppercase text-on-surface-variant">
               NO DATA YET
@@ -275,7 +275,7 @@ export default function ProgressPage() {
             <div className="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg overflow-y-auto max-h-[90vh]">
               {/* Date header */}
               <div className="mb-4">
-                <div className="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow-sm inline-block">
+                <div className="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow inline-block">
                   <span className="font-label-bold text-label-bold uppercase text-on-primary">
                     {formatFullDate(selectedBar.date)}
                   </span>

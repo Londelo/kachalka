@@ -29,7 +29,7 @@ export default function ProgressTooltip({ active, payload, label }: ProgressTool
       aria-live="off"
       className="pointer-events-none border-4 border-on-surface bg-background p-3 neo-shadow"
     >
-      <div className="mb-2 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow-sm inline-block">
+      <div className="mb-2 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow inline-block">
         <span data-id="progress-tooltip-date" className="font-label-bold text-label-bold uppercase text-on-primary">
           {date}
         </span>
