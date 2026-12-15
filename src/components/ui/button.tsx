@@ -13,6 +13,8 @@ export interface ButtonProps {
   disabled?: boolean
   ariaLabel?: string
   id?: string
+  className?: string
+  dataId?: string
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -22,7 +24,7 @@ const variantClasses: Record<ButtonVariant, string> = {
     'border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2',
   icon: 'border-2 border-on-surface bg-background text-on-surface flex shrink-0 items-center justify-center',
   'icon-destructive':
-    'border-b-4 border-on-surface bg-error text-on-primary flex shrink-0 items-center justify-center p-1',
+    'border-2 border-on-surface bg-error text-on-primary flex shrink-0 items-center justify-center p-1',
 }
 
 const iconSizeClasses: Record<ButtonSize, string> = {
@@ -42,6 +44,8 @@ export default function Button({
   disabled = false,
   ariaLabel,
   id,
+  className,
+  dataId,
 }: ButtonProps) {
   const sizeClass = isIconVariant(variant) ? ` ${iconSizeClasses[size]}` : ''
 
@@ -52,7 +56,8 @@ export default function Button({
       disabled={disabled}
       aria-label={ariaLabel}
       id={id}
-      className={`${variantClasses[variant]}${sizeClass} neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+      data-id={dataId}
+      className={`${variantClasses[variant]}${sizeClass} neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary${className ? ` ${className}` : ''}`}
     >
       {children}
     </button>
