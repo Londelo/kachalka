@@ -354,16 +354,10 @@ test('every control inside the open dialog shows focus', async ({ page }) => {
   await page.locator('#add-user-name-input input').fill('Bruno')
 
   await page.keyboard.press('Tab')
-  await expect(page.locator('#add-user-submit')).toBeFocused()
-  await expect(page.locator('#add-user-submit')).toHaveCSS('outline-width', FOCUS_RING.outlineWidth)
-  await expect(page.locator('#add-user-submit')).toHaveCSS('outline-style', FOCUS_RING.outlineStyle)
-  await expect(page.locator('#add-user-submit')).toHaveCSS('outline-color', FOCUS_RING.outlineColor)
+  await expectFocusRing(page, { key: 'add-user-submit', tag: 'BUTTON', selector: '#add-user-submit' })
 
   await page.keyboard.press('Tab')
-  await expect(page.locator('#add-user-cancel')).toBeFocused()
-  await expect(page.locator('#add-user-cancel')).toHaveCSS('outline-width', FOCUS_RING.outlineWidth)
-  await expect(page.locator('#add-user-cancel')).toHaveCSS('outline-style', FOCUS_RING.outlineStyle)
-  await expect(page.locator('#add-user-cancel')).toHaveCSS('outline-color', FOCUS_RING.outlineColor)
+  await expectFocusRing(page, { key: 'add-user-cancel', tag: 'BUTTON', selector: '#add-user-cancel' })
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
