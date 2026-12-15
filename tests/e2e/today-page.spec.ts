@@ -140,3 +140,119 @@ test('a typed set is persisted by the debounced save and comes back on the scree
   await expect(weightInput).toHaveValue('135')
   await expect(repsInput).toHaveValue('5')
 })
+
+// ── the keyboard path ────────────────────────────────────────────────────────
+//
+// Every control the screen puts forward must be reachable by Tab and must show
+// its focus treatment when it arrives: the buttons carry the focus-visible ring
+// (computed outline), the set-row fields carry the TextField piece's treatment —
+// the box drops its shadow while the input holds focus, the same treatment the
+// kit's own spec proves on the piece.
+//
+// The sweep runs from the top of the page and stops at CLEAR TODAY: the drawer
+// sits after the page in the DOM and belongs to the shell, not to this screen.
+// The focus assertion is scoped to the screen's own controls — the header's menu
+// button and the drawer links carry no focus treatment of their own, and the
+// header and the drawer are the shell's markup, reported on the ticket rather
+// than asserted here against a file this feature does not own.
+
+// The screen's own controls, named from the data-id the page and the pieces put
+// on them. The set fields' ids carry the exercise and the row's draft id after
+// the field name, so the name is the prefix the id starts with — not its first
+// dash-separated segment, which would collapse all three fields to 'set'.
+const SCREEN_CONTROL_PREFIXES = [
+  'set-count',
+  'set-weight',
+  'set-reps',
+  'remove-set',
+  'add-set',
+] as const
+
+function screenControlName(dataId: string | null): string | null {
+  if (dataId === null) return null
+  if (dataId === 'clear-today-button') return 'clear'
+  for (const prefix of SCREEN_CONTROL_PREFIXES) {
+    if (dataId.startsWith(`${prefix}-`)) return prefix
+  }
+  return null
+}
+
+const isScreenControl = (stop: { dataId: string | null }): boolean =>
+  screenControlName(stop.dataId) !== null
+
+test('tabbing the populated day reaches every control in order and each shows its focus treatment', async ({
+  page,
+}) => {
+  const exerciseId = seedExerciseScheduledToday('Keyboard Sweep')
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/today`)
+  await expect(page.locator(`[data-id="exercise-card-${exerciseId}"]`)).toBeVisible()
+
+  interface Stop {
+    tag: string
+    dataId: string | null
+    focusShown: boolean
+  }
+
+  const stops: Stop[] = []
+  let reachedClear = false
+
+  for (let press = 0; press < 12 && !reachedClear; press += 1) {
+    await page.keyboard.press('Tab')
+
+    const stop = await page.evaluate((): Stop | null => {
+      const el = document.activeElement
+      if (!(el instanceof HTMLElement)) return null
+
+      const style = getComputedStyle(el)
+      let focusShown: boolean
+      if (el instanceof HTMLInputElement) {
+        // The field's own outline is suppressed by design; the visible treatment
+        // is the box around it dropping its shadow while the input holds focus.
+        const box = el.parentElement
+        focusShown = box !== null && getComputedStyle(box).boxShadow === 'none'
+      } else {
+        focusShown =
+          style.outlineStyle !== 'none' && Number.parseFloat(style.outlineWidth) >= 2
+      }
+
+      return {
+        tag: el.tagName,
+        dataId: el.getAttribute('data-id'),
+        focusShown,
+      }
+    })
+
+    expect(stop, 'Tab landed on nothing focusable').not.toBeNull()
+    stops.push(stop as Stop)
+
+    if (stop?.dataId === 'clear-today-button') reachedClear = true
+  }
+
+  expect(reachedClear, 'Tab never reached CLEAR TODAY within 12 presses').toBe(true)
+
+  // The run from the screen's first control to CLEAR TODAY: every stop in it is
+  // the screen's own, and every one of them must show its focus treatment.
+  const firstScreenStop = stops.findIndex(isScreenControl)
+  expect(firstScreenStop, 'no control on the screen was ever reached by Tab').toBeGreaterThanOrEqual(0)
+
+  const unfocused = stops
+    .slice(firstScreenStop)
+    .filter((stop) => !stop.focusShown)
+    .map((stop) => stop.dataId ?? stop.tag)
+  expect(
+    unfocused,
+    'a control on the screen was reached that shows no focus treatment',
+  ).toEqual([])
+
+  const namedSequence = stops
+    .map((stop) => screenControlName(stop.dataId))
+    .filter((name): name is string => name !== null)
+
+  expect(
+    namedSequence,
+    'the screen’s own controls did not come forward in the order a hand meets them: ' +
+      'SET, LB, REPS, the row’s remove control, ADD A SET, then CLEAR TODAY',
+  ).toEqual(['set-count', 'set-weight', 'set-reps', 'remove-set', 'add-set', 'clear'])
+})

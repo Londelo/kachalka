@@ -12,6 +12,9 @@ export interface SetRowProps {
   errorId?: string
   exerciseName: string
   id?: string
+  fieldDataIds?: Partial<Record<SetRowField, string>>
+  removeDataId?: string
+  removeAriaLabel?: string
 }
 
 interface SetRowFieldMeta {
@@ -39,6 +42,9 @@ export default function SetRow({
   errorId,
   exerciseName,
   id,
+  fieldDataIds,
+  removeDataId,
+  removeAriaLabel,
 }: SetRowProps) {
   return (
     <div id={id} className="flex flex-wrap items-center gap-3">
@@ -53,7 +59,8 @@ export default function SetRow({
             placeholder="0"
             inputMode="decimal"
             invalid={invalidFields.includes(field)}
-            errorId={errorId}
+            errorId={invalidFields.includes(field) ? errorId : undefined}
+            dataId={fieldDataIds?.[field]}
           />
         ) : (
           <div
@@ -71,7 +78,8 @@ export default function SetRow({
           variant="icon-destructive"
           size="sm"
           onClick={onRemove}
-          ariaLabel={`Remove set for ${exerciseName}`}
+          ariaLabel={removeAriaLabel ?? `Remove set for ${exerciseName}`}
+          dataId={removeDataId}
         >
           <span className="material-symbols-outlined text-[14px]">delete</span>
         </Button>

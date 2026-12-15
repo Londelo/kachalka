@@ -1,10 +1,16 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction, copyTodaySessionsAction, clearTodayAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
+import EmptyState from '@/components/ui/empty-state'
+import Surface from '@/components/ui/surface'
+import SetRow from '@/components/ui/set-row'
+import Button from '@/components/ui/button'
+import ErrorState from '@/components/ui/error-state'
 import type { SetDraft, SetDraftField } from '@/app/today/set-draft'
 import { createBlankSetDraft, toWorkoutSet } from '@/app/today/set-draft'
 import type { IncompleteField } from '@/app/today/saveable-sets'
@@ -94,22 +100,10 @@ function ExerciseCard({
   onFieldChange,
 }: ExerciseCardProps) {
   const errorId = `card-error-${exercise.exerciseId}`
-
-  function isFieldInvalid(field: SetDraftField): boolean {
-    return invalidFields.some((invalidField) => invalidField.field === field)
-  }
-
-  function invalidProps(field: SetDraftField) {
-    return isFieldInvalid(field)
-      ? { 'aria-invalid': 'true' as const, 'aria-describedby': errorId }
-      : {}
-  }
+  const invalidFieldNames = invalidFields.map((invalidField) => invalidField.field)
 
   return (
-    <div
-      className="border-4 border-on-surface bg-tertiary-fixed p-6"
-      data-id={`exercise-card-${exercise.exerciseId}`}
-    >
+    <Surface tone="fixed" className="p-6" dataId={`exercise-card-${exercise.exerciseId}`}>
       <div className="mb-4 flex items-center justify-between">
         <div>
           <h2 className="font-headline-md text-headline-md uppercase text-on-surface">
@@ -122,74 +116,39 @@ function ExerciseCard({
       {drafts.length > 0 && (
         <div className="mb-4 flex flex-col gap-4">
           {drafts.map((draft, index) => (
-            <div key={draft.id} className="flex flex-wrap items-center gap-3">
-              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
-                <span className="font-label-mono text-label-mono text-secondary">SET:</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={draft.raw.count}
-                  onChange={(e) => onFieldChange(index, 'count', e.target.value)}
-                  placeholder="0"
-                  className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
-                  data-id={`set-count-${exercise.exerciseId}-${draft.id}`}
-                  aria-label={`Set count for ${exercise.exerciseName}`}
-                  {...invalidProps('count')}
-                />
-              </div>
-
-              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
-                <span className="font-label-mono text-label-mono text-secondary">LB:</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={draft.raw.weight}
-                  onChange={(e) => onFieldChange(index, 'weight', e.target.value)}
-                  placeholder="0"
-                  className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
-                  data-id={`set-weight-${exercise.exerciseId}-${draft.id}`}
-                  aria-label={`Weight in pounds for ${exercise.exerciseName}`}
-                  {...invalidProps('weight')}
-                />
-              </div>
-
-              <div className="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
-                <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={draft.raw.reps}
-                  onChange={(e) => onFieldChange(index, 'reps', e.target.value)}
-                  placeholder="0"
-                  className="w-full bg-transparent [-moz-appearance:textfield] appearance-none font-body-md text-body-md text-on-surface outline-none [-webkit-appearance:none]"
-                  data-id={`set-reps-${exercise.exerciseId}-${draft.id}`}
-                  aria-label={`Reps for ${exercise.exerciseName}`}
-                  {...invalidProps('reps')}
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => onRemoveSet(index)}
-                className="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press"
-                data-id={`remove-set-${exercise.exerciseId}-${draft.id}`}
-                aria-label={`Remove set ${index + 1} for ${exercise.exerciseName}`}
-              >
-                <span className="material-symbols-outlined text-[14px]">delete</span>
-              </button>
-            </div>
+            <SetRow
+              key={draft.id}
+              editable
+              values={{
+                count: draft.raw.count,
+                weight: draft.raw.weight,
+                reps: draft.raw.reps,
+              }}
+              onFieldChange={(field, value) => onFieldChange(index, field, value)}
+              onRemove={() => onRemoveSet(index)}
+              invalidFields={invalidFieldNames}
+              errorId={errorId}
+              exerciseName={exercise.exerciseName}
+              fieldDataIds={{
+                count: `set-count-${exercise.exerciseId}-${draft.id}`,
+                weight: `set-weight-${exercise.exerciseId}-${draft.id}`,
+                reps: `set-reps-${exercise.exerciseId}-${draft.id}`,
+              }}
+              removeDataId={`remove-set-${exercise.exerciseId}-${draft.id}`}
+              removeAriaLabel={`Remove set ${index + 1} for ${exercise.exerciseName}`}
+            />
           ))}
         </div>
       )}
 
-      <button
-        type="button"
+      <Button
+        variant="action"
+        className="mb-4 w-full"
+        dataId={`add-set-${exercise.exerciseId}`}
         onClick={onAddSet}
-        className="mb-4 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press"
-        data-id={`add-set-${exercise.exerciseId}`}
       >
         ADD A SET
-      </button>
+      </Button>
 
       {/* Saving indicator */}
       {saving && (
@@ -197,16 +156,13 @@ function ExerciseCard({
       )}
 
       {error && (
-        <p
-          className="mt-2 font-label-bold text-label-bold text-error"
-          role="alert"
-          id={errorId}
-          data-id={errorId}
-        >
-          {error}
-        </p>
+        <div className="mt-2">
+          <ErrorState id={errorId} dataId={errorId}>
+            {error}
+          </ErrorState>
+        </div>
       )}
-    </div>
+    </Surface>
   )
 }
 
@@ -560,11 +516,16 @@ export default function TodayPage() {
         </div>
 
         {exercises.length === 0 ? (
-          <div className="w-full border-4 border-on-surface bg-surface-container p-6 text-center neo-shadow">
-            <p className="font-body-lg text-body-lg text-on-surface">
-              No workout scheduled. Set up your routine in Profile.
-            </p>
-          </div>
+          <Link
+            href="/plan"
+            className="block w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <EmptyState
+              icon="event_busy"
+              headline="NO WORKOUT SCHEDULED"
+              subline="SET UP YOUR ROUTINE IN MY BATTLE PLAN"
+            />
+          </Link>
         ) : (
           <div className="flex w-full flex-col gap-8">
             {exercises.map((exercise) => {
@@ -592,30 +553,27 @@ export default function TodayPage() {
               )
             })}
 
-            <button
-              type="button"
+            <Button
+              variant="destructive"
+              className="mt-8 w-full"
+              id="clear-today-button"
+              dataId="clear-today-button"
+              disabled={clearing}
+              ariaDisabled={clearing}
+              ariaBusy={clearing}
               onClick={() => {
                 void handleClearToday()
               }}
-              disabled={clearing}
-              aria-disabled={clearing}
-              aria-busy={clearing}
-              className={`mt-8 w-full border-4 border-on-surface bg-error p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press${clearing ? ' opacity-60' : ''}`}
-              id="clear-today-button"
-              data-id="clear-today-button"
             >
               CLEAR TODAY
-            </button>
+            </Button>
 
             {clearError && (
-              <p
-                className="mt-2 font-label-bold text-label-bold text-error"
-                role="alert"
-                id="clear-today-error"
-                data-id="clear-today-error"
-              >
-                {clearError}
-              </p>
+              <div className="mt-2">
+                <ErrorState id="clear-today-error" dataId="clear-today-error">
+                  {clearError}
+                </ErrorState>
+              </div>
             )}
 
             <p

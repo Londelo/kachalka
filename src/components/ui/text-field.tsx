@@ -10,6 +10,7 @@ export interface TextFieldProps {
   errorId?: string
   id?: string
   inputId?: string
+  dataId?: string
 }
 
 export default function TextField({
@@ -24,6 +25,7 @@ export default function TextField({
   errorId,
   id,
   inputId,
+  dataId,
 }: TextFieldProps) {
   return (
     <div
@@ -39,6 +41,7 @@ export default function TextField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
+        data-id={dataId}
         aria-label={ariaLabel}
         {...(invalid ? { 'aria-invalid': 'true' as const } : {})}
         {...(errorId ? { 'aria-describedby': errorId } : {})}
