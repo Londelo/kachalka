@@ -631,3 +631,146 @@ test('the modal opens and closes over a log whose line carries a count, by CLOSE
   await modal.click({ position: { x: 0, y: 0 } })
   await expect(modal).not.toBeVisible()
 })
+
+// ──────────────────────────────────────────────
+// The rebuilt screen: what only a rendered page can show
+// ──────────────────────────────────────────────
+
+// The list badge and the dialog badge are the same piece over the same date string, so a
+// rebuild that gave one of them a different size shows up here as two different boxes.
+test('the session card badge and the dialog badge compute the same size', async ({ page }) => {
+  const [exerciseId] = createExercises(['Bench Press'])
+  assignExercise(exerciseId, 0)
+  createWorkoutLog(exerciseId, '2026-06-16', [{ reps: 5, weight: 185 }])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/history`)
+  await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
+
+  // The only bg-primary element inside the session card is the date badge — the aggregate
+  // blocks are bg-on-surface and the exercise rows bg-surface.
+  const listBadge = page.locator('#history-date-2026-06-16 [class*="bg-primary"]')
+  await expect(listBadge).toHaveCount(1)
+
+  await exerciseRow(page, 'Bench Press').click()
+  const modal = page.locator('#history-set-detail-modal')
+  await expect(modal).toBeVisible()
+  // The CLOSE button is also bg-primary; the date filter keeps the badge.
+  const dialogBadge = modal.locator('[class*="bg-primary"]').filter({ hasText: '2026' })
+  await expect(dialogBadge).toHaveCount(1)
+
+  const listBox = await listBadge.boundingBox()
+  const dialogBox = await dialogBadge.boundingBox()
+  expect(listBox).not.toBeNull()
+  expect(dialogBox).not.toBeNull()
+  expect(dialogBox!.width).toBe(listBox!.width)
+  expect(dialogBox!.height).toBe(listBox!.height)
+})
+
+// The session card sits on the Surface piece (border-4) and the exercise row nested inside
+// it on the secondary Button (border-2). A rebuild that flattened the two weights to one
+// answers the same number twice here.
+test('the session card carries the heavier border weight and the nested exercise row the lighter one', async ({
+  page,
+}) => {
+  const [exerciseId] = createExercises(['Squat'])
+  assignExercise(exerciseId, 2)
+  createWorkoutLog(exerciseId, '2026-06-17', [{ reps: 5, weight: 225 }])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/history`)
+  await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
+
+  const sessionCard = page.locator('#history-date-2026-06-17 > div')
+  await expect(sessionCard).toBeVisible()
+  const cardBorder = await sessionCard.evaluate((el) => getComputedStyle(el).borderTopWidth)
+  expect(cardBorder).toBe('4px')
+
+  const row = exerciseRow(page, 'Squat')
+  const rowBorder = await row.evaluate((el) => getComputedStyle(el).borderTopWidth)
+  expect(rowBorder).toBe('2px')
+})
+
+// The dialog's set cells are read-only: underlined on the bottom edge, no box on the other
+// three. A cell that grew side or top borders — or lost its underline — fails one of these.
+test('the dialog set cells are underlined and carry no box', async ({ page }) => {
+  const [exerciseId] = createExercises(['Deadlift'])
+  assignExercise(exerciseId, 4)
+  createWorkoutLog(exerciseId, '2026-06-20', [
+    { reps: 5, weight: 135 },
+    { reps: 5, weight: 155 },
+  ])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/history`)
+  await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
+
+  await exerciseRow(page, 'Deadlift').click()
+  const modal = page.locator('#history-set-detail-modal')
+  await expect(modal).toBeVisible()
+
+  const cell = modal.locator('[data-id="history-modal-set-row-0"] [role="cell"]').first()
+  await expect(cell).toBeVisible()
+  const edges = await cell.evaluate((el) => {
+    const cs = getComputedStyle(el)
+    return {
+      bottom: cs.borderBottomWidth,
+      top: cs.borderTopWidth,
+      left: cs.borderLeftWidth,
+      right: cs.borderRightWidth,
+    }
+  })
+  expect(edges.bottom).toBe('4px')
+  expect(edges.top).toBe('0px')
+  expect(edges.left).toBe('0px')
+  expect(edges.right).toBe('0px')
+})
+
+// The consolidation's negative half: the overlay keeps the three attributes it has always
+// lacked. A rebuild that handed the dialog a role, aria-modal or aria-label fails here.
+test('the dialog overlay carries no role, no aria-modal and no aria-label', async ({ page }) => {
+  const [exerciseId] = createExercises(['Pull-Up'])
+  assignExercise(exerciseId, 0)
+  createWorkoutLog(exerciseId, '2026-06-22', [{ reps: 8, weight: 25 }])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/history`)
+  await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
+
+  await exerciseRow(page, 'Pull-Up').click()
+  const modal = page.locator('#history-set-detail-modal')
+  await expect(modal).toBeVisible()
+
+  expect(await modal.getAttribute('role')).toBeNull()
+  expect(await modal.getAttribute('aria-modal')).toBeNull()
+  expect(await modal.getAttribute('aria-label')).toBeNull()
+})
+
+// The dismissal idiom is target-equality: only a click landing on the overlay itself closes.
+// A click on a non-focusable child inside the panel must leave the dialog open — a rebuild
+// that swapped in a whole-panel click handler closes it here.
+test('a click on a non-focusable child inside the panel does not close the dialog', async ({
+  page,
+}) => {
+  const [exerciseId] = createExercises(['Barbell Curl'])
+  assignExercise(exerciseId, 4)
+  createWorkoutLog(exerciseId, '2026-06-23', [
+    { reps: 10, weight: 45 },
+    { reps: 10, weight: 50 },
+  ])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/history`)
+  await expect(page.getByRole('heading', { name: 'WAR LOGS' })).toBeVisible({ timeout: 10000 })
+
+  await exerciseRow(page, 'Barbell Curl').click()
+  const modal = page.locator('#history-set-detail-modal')
+  await expect(modal).toBeVisible()
+
+  // The exercise-name heading and a set cell are both plain, non-focusable children of the
+  // panel; clicking either must not dismiss.
+  await modal.locator('h3').click()
+  await expect(modal).toBeVisible()
+  await modal.locator('[role="cell"]').first().click()
+  await expect(modal).toBeVisible()
+})
