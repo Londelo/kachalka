@@ -229,8 +229,8 @@ export default function ProgressPage() {
                   />
                   <Bar
                     dataKey="volume"
-                    fill="#a20000"
-                    radius={[4, 4, 0, 0]}
+                    className="text-primary"
+                    fill="currentColor"
                     onClick={(data) => {
                       if (data && data.payload) {
                         setSelectedBar(data.payload)
