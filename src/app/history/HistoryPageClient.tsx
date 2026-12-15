@@ -15,6 +15,7 @@ import Surface from '@/components/ui/surface'
 import Badge from '@/components/ui/badge'
 import Button from '@/components/ui/button'
 import EmptyState from '@/components/ui/empty-state'
+import Modal from '@/components/ui/modal'
 
 export default function HistoryPageClient() {
   const router = useRouter()
@@ -219,106 +220,93 @@ export default function HistoryPageClient() {
 
       {/* Set detail modal */}
       {selectedLog && (
-        <div
+        <Modal
           id="history-set-detail-modal"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
-          onClickCapture={(e) => {
-            if (e.target === e.currentTarget) {
-              setSelectedLog(null)
-            }
-          }}
+          open
+          onClose={() => setSelectedLog(null)}
+          panelClassName="max-w-lg"
         >
-          <div className="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg">
-            {/* Modal header */}
-            <div className="mb-4">
-              <h3 className="font-headline-md text-headline-md uppercase text-on-surface">
-                {selectedLog.log.exerciseName}
-              </h3>
-              <div className="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow inline-block">
-                <span className="font-label-bold text-label-bold uppercase text-on-primary">
-                  {formatDate(selectedLog.date)}
-                </span>
-              </div>
+          {/* Modal header */}
+          <div className="mb-4">
+            <h3 className="font-headline-md text-headline-md uppercase text-on-surface">
+              {selectedLog.log.exerciseName}
+            </h3>
+            <div className="mt-1">
+              <Badge>{formatDate(selectedLog.date)}</Badge>
             </div>
-
-            {/* Set rows */}
-            <div className="mb-6 flex flex-col gap-3" role="table" aria-label="Set lines">
-              {selectedLog.log.sets.map((set, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-3"
-                  role="row"
-                  data-id={`history-modal-set-row-${idx}`}
-                >
-                  <div
-                    className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                    role="cell"
-                    data-id={`history-modal-set-count-${idx}`}
-                  >
-                    <span className="font-label-mono text-label-mono text-secondary">SET:</span>
-                    <span className="font-body-md text-body-md text-on-surface">
-                      {getSetCount(set)}
-                    </span>
-                  </div>
-                  <div
-                    className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                    role="cell"
-                  >
-                    <span className="font-label-mono text-label-mono text-secondary">LB:</span>
-                    <span className="font-body-md text-body-md text-on-surface">
-                      {set.weight}
-                    </span>
-                  </div>
-                  <div
-                    className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                    role="cell"
-                  >
-                    <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
-                    <span className="font-body-md text-body-md text-on-surface">
-                      {set.reps}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Summary bar */}
-            <div className="flex gap-4 border-t-4 border-on-surface pt-4">
-              <div className="flex-1 text-center">
-                <p className="font-label-mono text-label-mono uppercase text-secondary">VOLUME</p>
-                <p className="font-headline-md text-headline-md font-black text-on-surface">
-                  {selectedLog.log.volume.toLocaleString()}
-                </p>
-              </div>
-              <div className="flex-1 text-center">
-                <p className="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
-                <p
-                  data-id="history-modal-sets"
-                  className="font-headline-md text-headline-md font-black text-on-surface"
-                >
-                  {calculateSetCount(selectedLog.log.sets)}
-                </p>
-              </div>
-              <div className="flex-1 text-center">
-                <p className="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
-                <p
-                  data-id="history-modal-max-lb"
-                  className="font-headline-md text-headline-md font-black text-on-surface"
-                >
-                  {calcIntensity(selectedLog.log.sets)}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setSelectedLog(null)}
-              className="mt-6 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press"
-            >
-              CLOSE
-            </button>
           </div>
-        </div>
+
+          {/* Set rows */}
+          <div className="mb-6 flex flex-col gap-3" role="table" aria-label="Set lines">
+            {selectedLog.log.sets.map((set, idx) => (
+              <div
+                key={idx}
+                className="flex items-center gap-3"
+                role="row"
+                data-id={`history-modal-set-row-${idx}`}
+              >
+                <div
+                  className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
+                  role="cell"
+                  data-id={`history-modal-set-count-${idx}`}
+                >
+                  <span className="font-label-mono text-label-mono text-secondary">SET:</span>
+                  <span className="font-body-md text-body-md text-on-surface">
+                    {getSetCount(set)}
+                  </span>
+                </div>
+                <div
+                  className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
+                  role="cell"
+                >
+                  <span className="font-label-mono text-label-mono text-secondary">LB:</span>
+                  <span className="font-body-md text-body-md text-on-surface">{set.weight}</span>
+                </div>
+                <div
+                  className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
+                  role="cell"
+                >
+                  <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
+                  <span className="font-body-md text-body-md text-on-surface">{set.reps}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Summary bar */}
+          <div className="flex gap-4 border-t-4 border-on-surface pt-4">
+            <div className="flex-1 text-center">
+              <p className="font-label-mono text-label-mono uppercase text-secondary">VOLUME</p>
+              <p className="font-headline-md text-headline-md font-black text-on-surface">
+                {selectedLog.log.volume.toLocaleString()}
+              </p>
+            </div>
+            <div className="flex-1 text-center">
+              <p className="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
+              <p
+                data-id="history-modal-sets"
+                className="font-headline-md text-headline-md font-black text-on-surface"
+              >
+                {calculateSetCount(selectedLog.log.sets)}
+              </p>
+            </div>
+            <div className="flex-1 text-center">
+              <p className="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+              <p
+                data-id="history-modal-max-lb"
+                className="font-headline-md text-headline-md font-black text-on-surface"
+              >
+                {calcIntensity(selectedLog.log.sets)}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 grid w-full">
+            <Button variant="action" onClick={() => setSelectedLog(null)}>
+              CLOSE
+            </Button>
+          </div>
+        </Modal>
       )}
     </main>
   )
