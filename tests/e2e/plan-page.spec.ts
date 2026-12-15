@@ -460,6 +460,9 @@ test('dialog keeps its accessibility attributes in both modes', async ({ page })
 
   await page.getByLabel('Create new exercise').click()
   await expect(modal).toHaveAttribute('aria-label', 'Create new exercise')
+
+  // The name input takes initial focus when the dialog's create mode mounts it
+  await expect(page.getByPlaceholder('Enter exercise name...')).toBeFocused()
 })
 
 test('dialog controls compute a visible focus style', async ({ page }) => {
