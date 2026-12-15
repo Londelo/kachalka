@@ -1,7 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createUserAction } from '@/features/user/user-server-actions'
+import Button from '@/components/ui/button'
+import ErrorState from '@/components/ui/error-state'
+import Modal from '@/components/ui/modal'
+import TextField from '@/components/ui/text-field'
 
 interface AddUserModalProps {
   open: boolean
@@ -13,6 +17,11 @@ export default function AddUserModal({ open, onClose, onCreated }: AddUserModalP
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    document.querySelector<HTMLInputElement>('#add-user-name-input input')?.focus()
+  }, [open])
 
   async function handleCreate() {
     if (!name.trim()) return
@@ -33,33 +42,22 @@ export default function AddUserModal({ open, onClose, onCreated }: AddUserModalP
     setCreating(false)
   }
 
-  if (!open) return null
-
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
+    <Modal
       id="add-user-modal-overlay"
-      onClick={() => onClose()}
-      role="dialog"
-      aria-label="Create new commander"
-      aria-modal="true"
+      open={open}
+      onClose={onClose}
+      label="Create new commander"
+      panelClassName="max-w-sm"
     >
-      <div
-        className="w-full max-w-sm border-4 border-on-surface bg-surface-container-high p-6 neo-shadow"
-        id="add-user-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div id="add-user-modal">
         <h3 className="mb-4 font-headline-md text-headline-md font-black uppercase text-on-surface">
           NEW COMMANDER
         </h3>
 
         {error && (
-          <div
-            id="add-user-error"
-            className="mb-3 rounded border-2 border-error bg-error-container p-2 text-sm text-error"
-            role="alert"
-          >
-            {error}
+          <div className="mb-3">
+            <ErrorState id="add-user-error">{error}</ErrorState>
           </div>
         )}
 
@@ -71,35 +69,25 @@ export default function AddUserModal({ open, onClose, onCreated }: AddUserModalP
           className="flex flex-col gap-3"
           id="add-user-form"
         >
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Commander name"
-            maxLength={100}
-            autoFocus
-            className="flex-1 border-4 border-on-surface bg-surface px-3 py-2 font-label-mono text-label-mono"
+          <TextField
             id="add-user-name-input"
+            label="NAME:"
+            value={name}
+            onChange={(value) => setName(value.slice(0, 100))}
+            ariaLabel="Commander name"
+            placeholder="Commander name"
           />
-          <button
-            type="submit"
-            disabled={creating || !name.trim()}
-            className="border-4 border-on-surface bg-primary px-4 py-2 font-label-bold text-label-bold uppercase text-on-primary transition-all active-press disabled:opacity-50"
-            id="add-user-submit"
-          >
+          <Button type="submit" disabled={creating || !name.trim()} id="add-user-submit">
             {creating ? '...' : 'ADD COMMANDER'}
-          </button>
+          </Button>
         </form>
 
-        <button
-          type="button"
-          onClick={() => onClose()}
-          className="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors"
-          id="add-user-cancel"
-        >
-          CANCEL
-        </button>
+        <div className="mt-3 flex flex-col">
+          <Button variant="secondary" onClick={onClose} id="add-user-cancel">
+            CANCEL
+          </Button>
+        </div>
       </div>
-    </div>
+    </Modal>
   )
 }
