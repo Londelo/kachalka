@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 
-export type ButtonVariant = 'action' | 'secondary' | 'icon' | 'icon-destructive'
+export type ButtonVariant = 'action' | 'secondary' | 'icon' | 'icon-destructive' | 'destructive'
 
 export type ButtonSize = 'md' | 'sm'
 
@@ -12,7 +12,11 @@ export interface ButtonProps {
   type?: 'button' | 'submit'
   disabled?: boolean
   ariaLabel?: string
+  ariaDisabled?: boolean
+  ariaBusy?: boolean
   id?: string
+  className?: string
+  dataId?: string
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
@@ -22,7 +26,9 @@ const variantClasses: Record<ButtonVariant, string> = {
     'border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2',
   icon: 'border-2 border-on-surface bg-background text-on-surface flex shrink-0 items-center justify-center',
   'icon-destructive':
-    'border-b-4 border-on-surface bg-error text-on-primary flex shrink-0 items-center justify-center p-1',
+    'border-2 border-on-surface bg-error text-on-primary flex shrink-0 items-center justify-center p-1',
+  destructive:
+    'border-4 border-on-surface bg-error text-on-primary font-label-bold text-label-bold uppercase p-3',
 }
 
 const iconSizeClasses: Record<ButtonSize, string> = {
@@ -41,7 +47,11 @@ export default function Button({
   type = 'button',
   disabled = false,
   ariaLabel,
+  ariaDisabled,
+  ariaBusy,
   id,
+  className,
+  dataId,
 }: ButtonProps) {
   const sizeClass = isIconVariant(variant) ? ` ${iconSizeClasses[size]}` : ''
 
@@ -51,8 +61,11 @@ export default function Button({
       onClick={onClick}
       disabled={disabled}
       aria-label={ariaLabel}
+      aria-disabled={ariaDisabled}
+      aria-busy={ariaBusy}
       id={id}
-      className={`${variantClasses[variant]}${sizeClass} neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+      data-id={dataId}
+      className={`${variantClasses[variant]}${sizeClass} neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary${className ? ` ${className}` : ''}`}
     >
       {children}
     </button>

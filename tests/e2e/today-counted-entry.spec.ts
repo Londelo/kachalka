@@ -1096,3 +1096,106 @@ test('three identical lines stay on the card while the save they armed is still 
     await saves.release()
   }
 })
+
+// ── the rows keep their identity across an add and a remove ──────────────────
+//
+// The keystroke journey above proves a row survives its own typing under one id.
+// This one proves the card's list itself: a row that unmounts and remounts when a
+// sibling is added or removed takes its caret, its typed text and its place with
+// it. The witness is the same — the data-id the page keys each row with, read off
+// the SET field before and after the press.
+
+test('adding a set and removing one leaves the rows that remain under their original ids', async ({
+  page,
+}) => {
+  const exerciseId = seedExerciseScheduledToday('Identity Rows')
+  seedSavedSet(exerciseId, MACHINE_LOCAL_DATE, [
+    { id: 'identity-row-one', weight: 135, reps: 5, count: 3 },
+    { id: 'identity-row-two', weight: 185, reps: 5, count: 2 },
+  ])
+
+  const session = await signInAsBruno(page)
+
+  await expect(cardOf(page, exerciseId)).toBeVisible()
+  await awaitMountPrefill(session)
+  await awaitQuietCard(session, exerciseId, 2)
+
+  const originalIds = await rowIdValuesOf(page, exerciseId)
+  expect(originalIds, 'the two saved rows are on the card').toHaveLength(2)
+
+  await addButtonOf(page, exerciseId).click()
+  await expect(rowIdsOf(page, exerciseId)).toHaveCount(3)
+
+  const afterAdd = await rowIdValuesOf(page, exerciseId)
+  expect(
+    afterAdd.slice(0, 2),
+    'the two saved rows came back under new ids when the blank row was added, so the ' +
+      'list remounted them instead of appending to them',
+  ).toEqual(originalIds)
+
+  // The first row's remove control — its data-id carries the row's own draft id,
+  // so the press names the row it removes and nothing else.
+  await page.locator(`[data-id^="remove-set-${exerciseId}-"]`).first().click()
+  await expect(rowIdsOf(page, exerciseId)).toHaveCount(2)
+
+  const afterRemove = await rowIdValuesOf(page, exerciseId)
+  expect(
+    afterRemove[0],
+    'the second saved row came back under a new id when the first was removed, so the ' +
+      'list remounted the survivors instead of dropping one',
+  ).toBe(originalIds[1])
+
+  // Nothing was written by the two presses: the blank row is not saveable and the
+  // debounce window has not elapsed inside the assertions above, so the day still
+  // holds exactly the two seeded lines, untouched.
+  expect(savesFor(session, exerciseId), 'the add and the remove wrote a row').toHaveLength(0)
+  expect(
+    storedSets(exerciseId, BROWSER_LOCAL_DATE),
+    'the add and the remove presses changed the day’s stored lines',
+  ).toEqual([
+    { weight: 135, reps: 5, count: 3 },
+    { weight: 185, reps: 5, count: 2 },
+  ])
+})
+
+// ── the refusal marks the fields it names ────────────────────────────────────
+//
+// The junk journey above proves a non-number stays on screen and writes no row.
+// This one proves the rebuilt error wiring around it: the card's error block is
+// the ErrorState piece — role=alert — and the one field the refusal names is the
+// one field marked aria-invalid and pointed at that block by aria-describedby.
+// The fields the refusal does not name carry neither.
+
+test('a non-number in one field marks that field invalid and points it at the alert block, writing nothing', async ({
+  page,
+}) => {
+  const exerciseId = seedExerciseScheduledToday('Invalid Marking')
+
+  const session = await signInAsBruno(page)
+
+  await expect(cardOf(page, exerciseId)).toBeVisible()
+  await awaitMountPrefill(session)
+  await awaitQuietCard(session, exerciseId, 1)
+
+  await inputOf(page, exerciseId, 'Invalid Marking', 'count').fill('2')
+  await inputOf(page, exerciseId, 'Invalid Marking', 'weight').fill('heavy')
+  await inputOf(page, exerciseId, 'Invalid Marking', 'reps').fill('5')
+
+  const error = errorOf(page, exerciseId)
+  await expect(error).toBeVisible()
+  await expect(error).toHaveAttribute('role', 'alert')
+  await expect(error).toHaveText('WEIGHT must be a number, or remove the line.')
+
+  const weight = inputOf(page, exerciseId, 'Invalid Marking', 'weight')
+  await expect(weight).toHaveAttribute('aria-invalid', 'true')
+  await expect(weight).toHaveAttribute('aria-describedby', `card-error-${exerciseId}`)
+
+  for (const field of ['count', 'reps'] as const) {
+    const other = inputOf(page, exerciseId, 'Invalid Marking', field)
+    await expect(other, `the ${field} field was marked invalid by a refusal that names only WEIGHT`).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(other, `the ${field} field points at an error that does not name it`).not.toHaveAttribute('aria-describedby')
+  }
+
+  expect(savesFor(session, exerciseId), 'the refused set was sent to the server').toHaveLength(0)
+  expect(rowsFor(exerciseId, BROWSER_LOCAL_DATE), 'the refused set wrote a row').toHaveLength(0)
+})

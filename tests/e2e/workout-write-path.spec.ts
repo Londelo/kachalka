@@ -151,8 +151,12 @@ function fieldOfRow(
   return page.locator(`[data-id="${dataId}-${exerciseId}-${draftId}"]`)
 }
 
+// The card's error block is the ErrorState piece since the Today's Battle rebuild:
+// a role=alert box carrying data-id card-error-<exerciseId>, where the hand-rolled
+// markup this helper used to pin was a bare p.text-error. The piece's own data-id
+// is the stable name — the same locator today-counted-entry.spec.ts reads.
 function errorOf(page: Page, exerciseId: number) {
-  return cardFor(page, exerciseId).locator('p.text-error')
+  return cardFor(page, exerciseId).locator(`[data-id="card-error-${exerciseId}"]`)
 }
 
 // ── the mount-effect pre-fill, and why every keystroke below waits for it ─────

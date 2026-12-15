@@ -5,6 +5,8 @@ export type SurfaceTone = 'base' | 'container' | 'container-low' | 'fixed'
 export interface SurfaceProps {
   children: ReactNode
   tone?: SurfaceTone
+  className?: string
+  dataId?: string
 }
 
 const toneBackground: Record<SurfaceTone, string> = {
@@ -14,8 +16,13 @@ const toneBackground: Record<SurfaceTone, string> = {
   fixed: 'bg-tertiary-fixed',
 }
 
-export default function Surface({ children, tone = 'base' }: SurfaceProps) {
+export default function Surface({ children, tone = 'base', className, dataId }: SurfaceProps) {
   return (
-    <div className={`border-4 border-on-surface ${toneBackground[tone]}`}>{children}</div>
+    <div
+      data-id={dataId}
+      className={`border-4 border-on-surface ${toneBackground[tone]}${className ? ` ${className}` : ''}`}
+    >
+      {children}
+    </div>
   )
 }
