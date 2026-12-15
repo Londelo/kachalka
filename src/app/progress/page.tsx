@@ -21,6 +21,9 @@ import type { ChartDataPoint, RangeFilter, TimeGranularity } from '@/features/ch
 import Button from '@/components/ui/button'
 import SelectField from '@/components/ui/select-field'
 import EmptyState from '@/components/ui/empty-state'
+import Modal from '@/components/ui/modal'
+import Badge from '@/components/ui/badge'
+import Surface from '@/components/ui/surface'
 import { calcExerciseMetrics } from './utils'
 import ProgressTooltip from './progress-tooltip'
 
@@ -246,33 +249,24 @@ export default function ProgressPage() {
 
         {/* Detail Modal */}
         {selectedBar && (
-          <div
+          <Modal
             id="progress-detail-modal"
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
-            onClickCapture={(e) => {
-              if (e.target === e.currentTarget) {
-                setSelectedBar(null)
-              }
-            }}
+            open
+            onClose={() => setSelectedBar(null)}
+            panelClassName="max-w-lg overflow-y-auto max-h-[90vh]"
           >
-            <div className="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg overflow-y-auto max-h-[90vh]">
-              {/* Date header */}
-              <div className="mb-4">
-                <div className="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow inline-block">
-                  <span className="font-label-bold text-label-bold uppercase text-on-primary">
-                    {formatFullDate(selectedBar.date)}
-                  </span>
-                </div>
+            {/* Date header */}
+            <div className="mb-4">
+              <div className="mt-1">
+                <Badge>{formatFullDate(selectedBar.date)}</Badge>
               </div>
+            </div>
 
-              {/* Exercise rows */}
-              <div className="mb-6 flex flex-col gap-2">
-                {calcExerciseMetrics(selectedBar.exercises).map((ex) => (
-                  <div
-                    key={ex.name}
-                    data-id="progress-exercise-row"
-                    className="border-4 border-on-surface bg-surface-container p-3 neo-shadow"
-                  >
+            {/* Exercise rows */}
+            <div className="mb-6 flex flex-col gap-2">
+              {calcExerciseMetrics(selectedBar.exercises).map((ex) => (
+                <Surface key={ex.name} tone="container">
+                  <div data-id="progress-exercise-row" className="p-3">
                     <div data-id="progress-exercise-name" className="font-headline-sm font-black uppercase text-on-surface">
                       {ex.name}
                     </div>
@@ -286,27 +280,25 @@ export default function ProgressPage() {
                       <span data-id="progress-exercise-max" className="ml-auto text-primary">{ex.maxWeight} max lb</span>
                     </div>
                   </div>
-                ))}
-              </div>
-
-              {/* Grand total footer */}
-              <div className="border-t-4 border-on-surface pt-4 text-center">
-                <p className="font-label-mono text-label-mono uppercase text-secondary">TOTAL VOLUME</p>
-                <p data-id="progress-total-volume" className="font-headline-md text-headline-md font-black text-primary">
-                  {selectedBar.volume.toLocaleString()}
-                </p>
-              </div>
-
-              {/* Close button */}
-              <button
-                type="button"
-                onClick={() => setSelectedBar(null)}
-                className="mt-6 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press"
-              >
-                CLOSE
-              </button>
+                </Surface>
+              ))}
             </div>
-          </div>
+
+            {/* Grand total footer */}
+            <div className="border-t-4 border-on-surface pt-4 text-center">
+              <p className="font-label-mono text-label-mono uppercase text-secondary">TOTAL VOLUME</p>
+              <p data-id="progress-total-volume" className="font-headline-md text-headline-md font-black text-primary">
+                {selectedBar.volume.toLocaleString()}
+              </p>
+            </div>
+
+            {/* Close button */}
+            <div className="mt-6 grid w-full">
+              <Button variant="action" onClick={() => setSelectedBar(null)}>
+                CLOSE
+              </Button>
+            </div>
+          </Modal>
         )}
       </main>
     </>
