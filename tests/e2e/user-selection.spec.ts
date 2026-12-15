@@ -20,7 +20,7 @@ test('full user selection flow', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'SELECT COMMANDER' })).toBeVisible()
   await page.getByRole('button', { name: 'Add User' }).click()
   await expect(page.locator('#add-user-modal')).toBeVisible()
-  await page.locator('#add-user-name-input input').fill('Bruno')
+  await page.locator('#add-user-name-input').fill('Bruno')
   await page.locator('#add-user-submit').click()
 
   // ---- Step 2: Verify Bruno exists and navigate to today ----
@@ -37,7 +37,7 @@ test('full user selection flow', async ({ page }) => {
   // ---- Step 4: Test cancellation flow ----
   await page.getByRole('button', { name: 'Add User' }).click()
   await expect(page.locator('#add-user-modal')).toBeVisible()
-  await page.locator('#add-user-name-input input').fill('GhostUser')
+  await page.locator('#add-user-name-input').fill('GhostUser')
   await page.locator('#add-user-cancel').click()
   // Verify the modal closed and cancelled user was never created
   await expect(page.locator('#add-user-modal')).toBeHidden()
@@ -46,7 +46,7 @@ test('full user selection flow', async ({ page }) => {
   // ---- Step 5: Create another user and navigate ----
   await page.getByRole('button', { name: 'Add User' }).click()
   await expect(page.locator('#add-user-modal')).toBeVisible()
-  await page.locator('#add-user-name-input input').fill('testuser')
+  await page.locator('#add-user-name-input').fill('testuser')
   await page.locator('#add-user-submit').click()
   await expect(page.getByRole('button', { name: 'testuser' })).toBeVisible()
   await page.getByRole('button', { name: 'testuser' }).click()

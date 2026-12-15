@@ -20,7 +20,7 @@ export default function AddUserModal({ open, onClose, onCreated }: AddUserModalP
 
   useEffect(() => {
     if (!open) return
-    document.querySelector<HTMLInputElement>('#add-user-name-input input')?.focus()
+    document.querySelector<HTMLInputElement>('#add-user-name-input')?.focus()
   }, [open])
 
   async function handleCreate() {
@@ -70,7 +70,8 @@ export default function AddUserModal({ open, onClose, onCreated }: AddUserModalP
           id="add-user-form"
         >
           <TextField
-            id="add-user-name-input"
+            id="add-user-name-field"
+            inputId="add-user-name-input"
             label="NAME:"
             value={name}
             onChange={(value) => setName(value.slice(0, 100))}

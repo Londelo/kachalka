@@ -9,6 +9,7 @@ export interface TextFieldProps {
   invalid?: boolean
   errorId?: string
   id?: string
+  inputId?: string
 }
 
 export default function TextField({
@@ -22,6 +23,7 @@ export default function TextField({
   invalid = false,
   errorId,
   id,
+  inputId,
 }: TextFieldProps) {
   return (
     <div
@@ -30,6 +32,7 @@ export default function TextField({
     >
       <span className="font-label-mono text-label-mono text-secondary">{label}</span>
       <input
+        id={inputId}
         type="text"
         inputMode={inputMode}
         value={value}

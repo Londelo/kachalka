@@ -347,11 +347,11 @@ test('every control inside the open dialog shows focus', async ({ page }) => {
 
   // The name input's visible treatment is the text-field piece's: its box drops the shadow while
   // the input inside it holds focus. The input itself is outline-none by the piece's design.
-  await expect(page.locator('#add-user-name-input')).toHaveCSS('box-shadow', 'none')
+  await expect(page.locator('#add-user-name-field')).toHaveCSS('box-shadow', 'none')
 
   // A name is typed because the submit button is disabled while the name is blank, and a disabled
   // button is not in the tab order at all. Nothing is submitted.
-  await page.locator('#add-user-name-input input').fill('Bruno')
+  await page.locator('#add-user-name-input').fill('Bruno')
 
   await page.keyboard.press('Tab')
   await expectFocusRing(page, { key: 'add-user-submit', tag: 'BUTTON', selector: '#add-user-submit' })
