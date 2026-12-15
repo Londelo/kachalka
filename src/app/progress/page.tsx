@@ -18,6 +18,9 @@ import {
   getAllExerciseChartData,
 } from '@/features/chart/chart-server-actions'
 import type { ChartDataPoint, RangeFilter, TimeGranularity } from '@/features/chart/chart-entity'
+import Button from '@/components/ui/button'
+import SelectField from '@/components/ui/select-field'
+import EmptyState from '@/components/ui/empty-state'
 import { calcExerciseMetrics } from './utils'
 import ProgressTooltip from './progress-tooltip'
 
@@ -35,10 +38,6 @@ function formatFullDate(dateStr: string): string {
   const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
   const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
   return `${DAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
-}
-
-function formatVolume(v: number): string {
-  return v.toLocaleString('en-US')
 }
 
 export default function ProgressPage() {
@@ -118,8 +117,7 @@ export default function ProgressPage() {
     }
   }, [userId])
 
-  function handleExerciseChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    const val = e.target.value
+  function handleExerciseChange(val: string) {
     if (val === '') {
       setSelectedExerciseId(null)
       setSelectedExerciseName('')
@@ -148,71 +146,56 @@ export default function ProgressPage() {
           <label className="font-label-bold text-label-bold uppercase block text-on-surface">
             SELECT EXERCISE
           </label>
-          <div className="relative">
-            <select
-              value={selectedExerciseId ?? ''}
-              onChange={handleExerciseChange}
-              className="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
-            >
-              <option value="">ALL EXERCISES</option>
-              {exercises.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                </option>
-              ))}
-            </select>
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-              <span className="material-symbols-outlined">expand_more</span>
-            </div>
-          </div>
+          <SelectField
+            value={selectedExerciseId === null ? '' : String(selectedExerciseId)}
+            onChange={handleExerciseChange}
+            placeholder="ALL EXERCISES"
+            options={exercises.map((ex) => ({ value: String(ex.id), label: ex.name }))}
+          />
         </div>
 
         {/* Time Range Pills */}
-        <div id="progress-range-pills" className="mt-4 flex w-full gap-2">
+        <div id="progress-range-pills" className="mt-4 flex w-full gap-2 [&>button]:flex-1">
           {(['6M', '1Y', 'ALL'] as const).map((r) => (
-            <button
+            <Button
               key={r}
-              type="button"
+              variant={range === r ? 'action' : 'secondary'}
               onClick={() => setRange(r)}
-              className={`flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                range === r
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-background text-on-surface neo-shadow'
-              }`}
             >
               {r}
-            </button>
+            </Button>
           ))}
         </div>
 
         {/* Granularity Pills */}
-        <div id="progress-granularity-pills" className="mt-2 flex w-full gap-2">
+        <div id="progress-granularity-pills" className="mt-2 flex w-full gap-2 [&>button]:flex-1">
           {(['session', 'week', 'month'] as const).map((g) => (
-            <button
+            <Button
               key={g}
-              type="button"
+              variant={granularity === g ? 'action' : 'secondary'}
               onClick={() => setGranularity(g)}
-              className={`flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                granularity === g
-                  ? 'bg-primary text-on-primary'
-                  : 'bg-background text-on-surface neo-shadow'
-              }`}
             >
               {g}
-            </button>
+            </Button>
           ))}
         </div>
 
         {/* Empty State */}
         {!loading && dataPoints.length === 0 && (
-          <div id="progress-empty" className="mt-8 w-full border-4 border-on-surface bg-surface-container-low p-8 text-center neo-shadow">
-            <span className="material-symbols-outlined text-[48px] text-on-surface-variant">analytics</span>
-            <p className="mt-2 font-headline-md text-headline-md uppercase text-on-surface-variant">
-              NO DATA YET
-            </p>
-            <p className="mt-1 font-label-bold text-label-bold text-on-surface-variant">
-              LOG WORKOUTS TO SEE PROGRESSION
-            </p>
+          <div className="mt-8 w-full">
+            <EmptyState
+              id="progress-empty"
+              icon="analytics"
+              headline="NO DATA YET"
+              subline="LOG WORKOUTS TO SEE PROGRESSION"
+              boxTone="container-low"
+              iconSize="sm"
+              iconTone="variant"
+              headlineFont="headline-md"
+              sublineFont="label-bold"
+              textTone="variant"
+              sublineGap="tight"
+            />
           </div>
         )}
 
