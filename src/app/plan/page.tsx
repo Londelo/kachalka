@@ -291,7 +291,7 @@ export default function PlanPage() {
                       <Surface tone="container">
                         <div className="flex justify-between items-start py-3 px-4">
                           <div
-                            className={`absolute top-0 left-0 w-2 h-full ${idx % 2 === 0 ? "bg-primary" : "bg-secondary"}`}
+                            className={`absolute top-1 bottom-1 left-1 w-2 ${idx % 2 === 0 ? "bg-primary" : "bg-secondary"}`}
                           />
                           <div className="pl-2 flex flex-1 flex-col">
                             <p className="font-label-mono text-label-mono text-on-surface-variant uppercase">
