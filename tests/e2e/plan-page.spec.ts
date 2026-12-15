@@ -458,6 +458,9 @@ test('dialog keeps its accessibility attributes in both modes', async ({ page })
   await expect(modal).toHaveAttribute('aria-modal', 'true')
   await expect(modal).toHaveAttribute('aria-label', 'Assign exercise')
 
+  // The panel inside the overlay carries the gate's own id
+  await expect(page.locator('#add-existing-exercise-modal')).toBeVisible()
+
   await page.getByLabel('Create new exercise').click()
   await expect(modal).toHaveAttribute('aria-label', 'Create new exercise')
 
@@ -662,6 +665,7 @@ test('the plan page ids resolve on a clean load', async ({ page }) => {
   await expect(page.locator('#plan-workspace')).toBeVisible()
   await expect(page.locator('#plan-day-selector')).toBeVisible()
   await expect(page.locator('#plan-current-assets')).toBeVisible()
+  await expect(page.locator('#plan-header')).toBeVisible()
   await expect(page.locator('[id^="assignment-card-"]').first()).toBeVisible()
 })
 
