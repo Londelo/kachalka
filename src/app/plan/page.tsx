@@ -254,7 +254,7 @@ export default function PlanPage() {
                   onClick={() => handleDayClick(dayIndex)}
                   className={`flex-1 min-w-0 border-2 border-on-surface py-3 font-label-bold text-label-bold uppercase transition-colors ${
                     selected
-                      ? "bg-primary text-on-primary shadow-[2px_2px_0px_0px_rgba(27,29,14,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px]"
+                      ? "bg-primary text-on-primary neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px]"
                       : "bg-surface-container-low text-on-surface hover:bg-surface-variant"
                   }`}
                 >
