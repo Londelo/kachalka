@@ -16,6 +16,8 @@ import { numberToDayOfWeek, DAY_NAMES } from "@/features/routine/routine-entity"
 import { getAssignmentsForDay, getDayLabel, isDaySelected } from './utils'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
+import Button from '@/components/ui/button'
+import Surface from '@/components/ui/surface'
 
 const DAYS = DAY_NAMES;
 
@@ -248,18 +250,13 @@ export default function PlanPage() {
             {DAYS.map((_, dayIndex) => {
               const selected = isDaySelected(selectedDay, dayIndex);
               return (
-                <button
+                <Button
                   key={DAYS[dayIndex]}
-                  type="button"
+                  variant={selected ? "action" : "secondary"}
                   onClick={() => handleDayClick(dayIndex)}
-                  className={`flex-1 min-w-0 border-2 border-on-surface py-3 font-label-bold text-label-bold uppercase transition-colors ${
-                    selected
-                      ? "bg-primary text-on-primary neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px]"
-                      : "bg-surface-container-low text-on-surface hover:bg-surface-variant"
-                  }`}
                 >
                   {getDayLabel(dayIndex)}
-                </button>
+                </Button>
               );
             })}
           </section>
@@ -285,27 +282,34 @@ export default function PlanPage() {
                     <div
                       key={a.id.value}
                       id={`assignment-card-${a.id.value}`}
-                      className="w-full bg-surface-container border-2 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden"
+                      className="relative w-full overflow-hidden"
                     >
-                      <div
-                        className={`absolute top-0 left-0 w-2 h-full ${idx % 2 === 0 ? "bg-primary" : "bg-secondary"}`}
-                      />
-                      <div className="pl-2 flex flex-1 flex-col">
-                        <p className="font-label-mono text-label-mono text-on-surface-variant uppercase">
-                          EXERCISE
-                        </p>
-                        <h4 className="break-words flex-1 font-headline-md text-headline-md leading-none">
-                          {exercises.find((ex) => ex.id === a.exerciseId)
-                            ?.name ?? "UNKNOWN EXERCISE"}
-                        </h4>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveExercise(a.id.value)}
-                        className="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
-                      >
-                        <span className="material-symbols-outlined">close</span>
-                      </button>
+                      <Surface tone="container">
+                        <div className="flex justify-between items-start py-3 px-4">
+                          <div
+                            className={`absolute top-0 left-0 w-2 h-full ${idx % 2 === 0 ? "bg-primary" : "bg-secondary"}`}
+                          />
+                          <div className="pl-2 flex flex-1 flex-col">
+                            <p className="font-label-mono text-label-mono text-on-surface-variant uppercase">
+                              EXERCISE
+                            </p>
+                            <h4 className="break-words flex-1 font-headline-md text-headline-md leading-none">
+                              {exercises.find((ex) => ex.id === a.exerciseId)
+                                ?.name ?? "UNKNOWN EXERCISE"}
+                            </h4>
+                          </div>
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            onClick={() => handleRemoveExercise(a.id.value)}
+                            ariaLabel="close"
+                          >
+                            <span className="material-symbols-outlined">
+                              close
+                            </span>
+                          </Button>
+                        </div>
+                      </Surface>
                     </div>
                   ))}
                 </div>
@@ -325,13 +329,7 @@ export default function PlanPage() {
           {/* Add Exercise button — opens modal in select mode */}
           {isDaySelected(selectedDay, selectedDay) && (
             <div className="mt-4 flex justify-center">
-              <button
-                type="button"
-                onClick={handleAddExistingClick}
-                className="w-full max-w-sm border-4 border-on-surface bg-background py-3 font-headline-md uppercase font-bold text-on-surface transition-all active-press"
-              >
-                ADD EXERCISE
-              </button>
+              <Button onClick={handleAddExistingClick}>ADD EXERCISE</Button>
             </div>
           )}
         </div>
