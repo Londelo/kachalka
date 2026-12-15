@@ -425,6 +425,13 @@ test.beforeEach(() => {
 test('a count typed once on Today reads the same number in the War Logs day and the Force Progression bar', async ({
   page,
 }) => {
+  // One whole debounce window is in this journey — the save both typed lines land
+  // on — on top of a reload with its own mount prefill, and two screen walks: War
+  // Logs with its detail modal, and Force Progression with a rendered chart, a
+  // hover tooltip and a breakdown modal. The suite default is one window's floor,
+  // so this lifts this journey only.
+  test.setTimeout(60_000)
+
   const exerciseId = seedExerciseScheduledToday('Back Squat')
   const session = await signInAsBruno(page)
 
