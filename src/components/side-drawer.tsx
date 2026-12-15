@@ -28,7 +28,7 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
     <>
       {/* Backdrop overlay — starts below header so header stays bright */}
       <div
-        className={`fixed inset-0 top-[var(--header-height)] z-[60] bg-black/50 transition-opacity duration-200 ${
+        className={`fixed inset-0 top-[var(--header-height)] z-[60] bg-on-surface/50 transition-opacity duration-200 ${
           isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={onClose}
@@ -46,7 +46,7 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
               key={tab.id}
               href={tab.href}
               onClick={onClose}
-              className={`flex items-center gap-4 px-6 py-3 transition-all active:scale-95 ${
+              className={`flex items-center gap-4 px-6 py-3 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                 activeTab === tab.id
                   ? 'bg-primary text-on-primary'
                   : 'hover:bg-surface-container-highest text-on-surface'
