@@ -28,7 +28,7 @@ export default function SideDrawer({ isOpen, onClose }: SideDrawerProps) {
     <>
       {/* Backdrop overlay — starts below header so header stays bright */}
       <div
-        className={`fixed inset-0 top-[var(--header-height)] z-[60] bg-black/50 transition-opacity duration-200 ${
+        className={`fixed inset-0 top-[var(--header-height)] z-[60] bg-on-surface/50 transition-opacity duration-200 ${
           isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={onClose}
