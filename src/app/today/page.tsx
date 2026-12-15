@@ -1,10 +1,12 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { logWorkoutAction, deleteWorkoutAction, getTodayWorkoutsAction, getTodayExercisesAction, copyTodaySessionsAction, clearTodayAction } from '@/features/workout/workout-server-actions'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
+import EmptyState from '@/components/ui/empty-state'
 import Surface from '@/components/ui/surface'
 import SetRow from '@/components/ui/set-row'
 import Button from '@/components/ui/button'
@@ -514,11 +516,16 @@ export default function TodayPage() {
         </div>
 
         {exercises.length === 0 ? (
-          <div className="w-full border-4 border-on-surface bg-surface-container p-6 text-center neo-shadow">
-            <p className="font-body-lg text-body-lg text-on-surface">
-              No workout scheduled. Set up your routine in Profile.
-            </p>
-          </div>
+          <Link
+            href="/plan"
+            className="block w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          >
+            <EmptyState
+              icon="event_busy"
+              headline="NO WORKOUT SCHEDULED"
+              subline="SET UP YOUR ROUTINE IN MY BATTLE PLAN"
+            />
+          </Link>
         ) : (
           <div className="flex w-full flex-col gap-8">
             {exercises.map((exercise) => {
@@ -546,30 +553,27 @@ export default function TodayPage() {
               )
             })}
 
-            <button
-              type="button"
+            <Button
+              variant="destructive"
+              className="mt-8 w-full"
+              id="clear-today-button"
+              dataId="clear-today-button"
+              disabled={clearing}
+              ariaDisabled={clearing}
+              ariaBusy={clearing}
               onClick={() => {
                 void handleClearToday()
               }}
-              disabled={clearing}
-              aria-disabled={clearing}
-              aria-busy={clearing}
-              className={`mt-8 w-full border-4 border-on-surface bg-error p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press${clearing ? ' opacity-60' : ''}`}
-              id="clear-today-button"
-              data-id="clear-today-button"
             >
               CLEAR TODAY
-            </button>
+            </Button>
 
             {clearError && (
-              <p
-                className="mt-2 font-label-bold text-label-bold text-error"
-                role="alert"
-                id="clear-today-error"
-                data-id="clear-today-error"
-              >
-                {clearError}
-              </p>
+              <div className="mt-2">
+                <ErrorState id="clear-today-error" dataId="clear-today-error">
+                  {clearError}
+                </ErrorState>
+              </div>
             )}
 
             <p
