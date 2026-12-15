@@ -340,6 +340,7 @@ export default function PlanPage() {
 
         <Modal
           id="plan-modal"
+          panelId="add-existing-exercise-modal"
           open={showModal}
           onClose={handleModalClose}
           label={

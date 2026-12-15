@@ -10,6 +10,7 @@ export interface ModalProps {
   closeOnBackdrop?: boolean
   panelClassName?: string
   id?: string
+  panelId?: string
 }
 
 export default function Modal({
@@ -20,6 +21,7 @@ export default function Modal({
   closeOnBackdrop = true,
   panelClassName,
   id,
+  panelId,
 }: ModalProps) {
   if (!open) return null
 
@@ -37,6 +39,7 @@ export default function Modal({
       }}
     >
       <div
+        id={panelId}
         tabIndex={-1}
         className={`w-full border-4 border-on-surface bg-background p-6 neo-shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${panelClassName ?? ''}`}
       >
