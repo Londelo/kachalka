@@ -11,6 +11,10 @@ import {
 import type { HistoryEntry } from '@/features/workout/types'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
+import Surface from '@/components/ui/surface'
+import Badge from '@/components/ui/badge'
+import Button from '@/components/ui/button'
+import EmptyState from '@/components/ui/empty-state'
 
 export default function HistoryPageClient() {
   const router = useRouter()
@@ -71,17 +75,12 @@ export default function HistoryPageClient() {
 
       {/* Empty state */}
       {history.length === 0 && (
-        <div id="history-empty" className="w-full border-4 border-on-surface bg-surface-container p-8 text-center neo-shadow">
-          <span className="mb-4 block text-center text-[64px] opacity-40 grayscale">
-            <span className="material-symbols-outlined">inbox</span>
-          </span>
-          <p className="font-label-bold text-label-bold uppercase text-secondary">
-            NO WAR RECORDS FOUND
-          </p>
-          <p className="mt-2 font-label-mono text-label-mono text-secondary">
-            COMPLETE YOUR FIRST SESSION TO BEGIN LOGGING HISTORY
-          </p>
-        </div>
+        <EmptyState
+          id="history-empty"
+          icon="inbox"
+          headline="NO WAR RECORDS FOUND"
+          subline="COMPLETE YOUR FIRST SESSION TO BEGIN LOGGING HISTORY"
+        />
       )}
 
       {/* History list */}
@@ -95,129 +94,125 @@ export default function HistoryPageClient() {
         return (
           <section key={dateEntry.date} id={`history-date-${dateEntry.date}`} className="mb-8 w-full">
             {/* Session card */}
-            <div
-              id={`history-log-list-${dateEntry.date}`}
-              className="border-4 border-on-surface bg-tertiary-fixed p-5"
-            >
-              {/* Date badge */}
-              <div className="mb-4 border-4 border-on-surface bg-primary px-3 py-1">
-                <span className="font-label-bold text-label-bold uppercase text-on-primary">
-                  {formatDate(dateEntry.date)}
-                </span>
-              </div>
+            <Surface tone="fixed">
+              <div id={`history-log-list-${dateEntry.date}`} className="p-5">
+                {/* Date badge */}
+                <div className="mb-4">
+                  <Badge>{formatDate(dateEntry.date)}</Badge>
+                </div>
 
-              {/* Exercise list — each row is clickable */}
-              <div className="flex flex-col gap-3">
-                {dateEntry.logs.map((log) => {
-                  const exerciseSets = calculateSetCount(log.sets)
-                  const exerciseReps = calculateRepTotal(log.sets)
-                  const exerciseMaxWeight = calcIntensity(log.sets)
-                  return (
-                    <button
-                      key={log.id}
-                      type="button"
-                      id={`history-exercise-btn-${log.id}`}
-                      className="w-full border-4 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press"
-                      onClick={() =>
-                        setSelectedLog({ log, date: dateEntry.date, sessionNum })
-                      }
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-headline-md text-headline-md uppercase text-on-surface">
-                          {log.exerciseName}
-                        </span>
-                        <div className="flex gap-4">
-                          <div className="text-right">
-                            <p
-                              data-id={`history-exercise-sets-${log.id}`}
-                              className="font-label-mono text-label-mono text-secondary"
-                            >
-                              {exerciseSets}
-                            </p>
-                            <p className="font-label-mono text-label-mono uppercase text-secondary">
-                              SETS
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p
-                              data-id={`history-exercise-reps-${log.id}`}
-                              className="font-label-mono text-label-mono text-secondary"
-                            >
-                              {exerciseReps}
-                            </p>
-                            <p className="font-label-mono text-label-mono uppercase text-secondary">
-                              REPS
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p
-                              data-id={`history-exercise-max-weight-${log.id}`}
-                              className="font-label-mono text-label-mono text-secondary"
-                            >
-                              {exerciseMaxWeight}
-                            </p>
-                            <p className="font-label-mono text-label-mono uppercase text-secondary">
-                              MAX LB
-                            </p>
+                {/* Exercise list — each row is clickable */}
+                <div className="flex flex-col gap-3">
+                  {dateEntry.logs.map((log) => {
+                    const exerciseSets = calculateSetCount(log.sets)
+                    const exerciseReps = calculateRepTotal(log.sets)
+                    const exerciseMaxWeight = calcIntensity(log.sets)
+                    return (
+                      <Button
+                        key={log.id}
+                        id={`history-exercise-btn-${log.id}`}
+                        variant="secondary"
+                        onClick={() =>
+                          setSelectedLog({ log, date: dateEntry.date, sessionNum })
+                        }
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-headline-md text-headline-md uppercase text-on-surface">
+                            {log.exerciseName}
+                          </span>
+                          <div className="flex gap-4">
+                            <div className="text-right">
+                              <p
+                                data-id={`history-exercise-sets-${log.id}`}
+                                className="font-label-mono text-label-mono text-secondary"
+                              >
+                                {exerciseSets}
+                              </p>
+                              <p className="font-label-mono text-label-mono uppercase text-secondary">
+                                SETS
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p
+                                data-id={`history-exercise-reps-${log.id}`}
+                                className="font-label-mono text-label-mono text-secondary"
+                              >
+                                {exerciseReps}
+                              </p>
+                              <p className="font-label-mono text-label-mono uppercase text-secondary">
+                                REPS
+                              </p>
+                            </div>
+                            <div className="text-right">
+                              <p
+                                data-id={`history-exercise-max-weight-${log.id}`}
+                                className="font-label-mono text-label-mono text-secondary"
+                              >
+                                {exerciseMaxWeight}
+                              </p>
+                              <p className="font-label-mono text-label-mono uppercase text-secondary">
+                                MAX LB
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </button>
-                  )
-                })}
+                      </Button>
+                    )
+                  })}
+                </div>
+
+                {/* Aggregate metadata row */}
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  {/* Total Volume */}
+                  <div className="border-4 border-on-surface bg-on-surface p-3">
+                    <p className="font-label-mono text-label-mono uppercase text-background">
+                      VOLUME
+                    </p>
+                    <p
+                      data-id="history-total-volume"
+                      className="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed"
+                    >
+                      {totalVolume.toLocaleString()}
+                    </p>
+                    <p className="font-label-mono text-label-mono text-background">
+                      LB TOTAL
+                    </p>
+                  </div>
+
+                  {/* Total Sets */}
+                  <div className="border-4 border-on-surface bg-on-surface p-3">
+                    <p className="font-label-mono text-label-mono uppercase text-background">
+                      SETS
+                    </p>
+                    <p
+                      data-id="history-total-sets"
+                      className="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed"
+                    >
+                      {totalSets}
+                    </p>
+                    <p className="font-label-mono text-label-mono text-background">
+                      COMPLETED
+                    </p>
+                  </div>
+
+                  {/* Total Reps */}
+                  <div className="border-4 border-on-surface bg-on-surface p-3">
+                    <p className="font-label-mono text-label-mono uppercase text-background">
+                      REPS
+                    </p>
+                    <p
+                      data-id="history-total-reps"
+                      className="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed"
+                    >
+                      {totalReps}
+                    </p>
+                    <p className="font-label-mono text-label-mono text-background">
+                      COMPLETED
+                    </p>
+                  </div>
+                </div>
               </div>
-
-              {/* Aggregate metadata row */}
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                {/* Total Volume */}
-                <div className="border-4 border-on-surface bg-on-surface p-3">
-                  <p className="font-label-mono text-label-mono uppercase text-background">
-                    VOLUME
-                  </p>
-                  <p
-                    data-id="history-total-volume"
-                    className="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed"
-                  >
-                    {totalVolume.toLocaleString()}
-                  </p>
-                  <p className="font-label-mono text-label-mono text-background">
-                    LB TOTAL
-                  </p>
-                </div>
-
-                {/* Total Sets */}
-                <div className="border-4 border-on-surface bg-on-surface p-3">
-                  <p className="font-label-mono text-label-mono uppercase text-background">
-                    SETS
-                  </p>
-                  <p
-                    data-id="history-total-sets"
-                    className="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed"
-                  >
-                    {totalSets}
-                  </p>
-                  <p className="font-label-mono text-label-mono text-background">
-                    COMPLETED
-                  </p>
-                </div>
-
-                {/* Total Reps */}
-                <div className="border-4 border-on-surface bg-on-surface p-3">
-                  <p className="font-label-mono text-label-mono uppercase text-background">
-                    REPS
-                  </p>
-                  <p
-                    data-id="history-total-reps"
-                    className="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed"
-                  >
-                    {totalReps}
-                  </p>
-                  <p className="font-label-mono text-label-mono text-background">
-                    COMPLETED
-                  </p>
-                </div>
-              </div>
-            </div>
+            </Surface>
           </section>
         )
       })}
