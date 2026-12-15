@@ -51,5 +51,5 @@ test('full user selection flow', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'testuser' })).toBeVisible()
   await page.getByRole('button', { name: 'testuser' }).click()
   await expect(page.getByRole('heading', { name: "TODAY'S BATTLE" })).toBeVisible()
-  await expect(page.locator('div').filter({ hasText: 'No workout scheduled. Set up' })).toBeVisible()
+  await expect(page.locator('div').filter({ hasText: 'SET UP YOUR ROUTINE IN MY BATTLE PLAN' })).toBeVisible()
 })
