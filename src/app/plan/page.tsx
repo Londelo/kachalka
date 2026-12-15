@@ -437,6 +437,7 @@ export default function PlanPage() {
                   onChange={setNewExerciseName}
                   ariaLabel="Exercise name"
                   placeholder="Enter exercise name..."
+                  autoFocus
                 />
               </div>
 

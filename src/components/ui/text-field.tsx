@@ -9,6 +9,7 @@ export interface TextFieldProps {
   invalid?: boolean
   errorId?: string
   id?: string
+  autoFocus?: boolean
 }
 
 export default function TextField({
@@ -22,6 +23,7 @@ export default function TextField({
   invalid = false,
   errorId,
   id,
+  autoFocus = false,
 }: TextFieldProps) {
   return (
     <div
@@ -37,6 +39,7 @@ export default function TextField({
         placeholder={placeholder}
         disabled={disabled}
         aria-label={ariaLabel}
+        autoFocus={autoFocus}
         {...(invalid ? { 'aria-invalid': 'true' as const } : {})}
         {...(errorId ? { 'aria-describedby': errorId } : {})}
         className="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none"

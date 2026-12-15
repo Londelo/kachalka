@@ -484,20 +484,20 @@ test('dialog controls compute a visible focus style', async ({ page }) => {
   expect(toggleOutline.width).toBeGreaterThan(0)
   expect(toggleOutline.style).not.toBe('none')
 
-  // The name input's focus treatment is the text-field piece's: the box drops
+  // Switching mode mounts the name input, which takes initial focus, so the
+  // text-field piece's focus treatment is already in force: the box has dropped
   // its shadow while the input holds focus.
   await toggle.click()
   await expect(page.getByRole('heading', { name: 'NEW EXERCISE' })).toBeVisible()
   const input = page.getByPlaceholder('Enter exercise name...')
+  await expect(input).toBeFocused()
   const box = input.locator('xpath=..')
+  await expect(box).toHaveCSS('box-shadow', 'none')
+
+  // At rest the box carries its shadow again
+  await input.evaluate((el) => el.blur())
   const restShadow = await box.evaluate((el) => getComputedStyle(el).boxShadow)
   expect(restShadow).not.toBe('none')
-
-  // The mode switch unmounted the toggle, so focus is back at the top of the
-  // page — Tab down to the input.
-  await tabUntilFocused(page, (el) => el.tag === 'INPUT')
-  await expect(input).toBeFocused()
-  await expect(box).toHaveCSS('box-shadow', 'none')
 })
 
 test('a keyboard-only run creates an exercise and assigns it', async ({ page }) => {
@@ -521,8 +521,8 @@ test('a keyboard-only run creates an exercise and assigns it', async ({ page }) 
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'NEW EXERCISE' })).toBeVisible()
 
-  // The mode switch unmounted the toggle, so Tab from the top of the page
-  await tabUntilFocused(page, (el) => el.tag === 'INPUT')
+  // The mode switch mounted the name input, which took initial focus
+  await expect(page.getByPlaceholder('Enter exercise name...')).toBeFocused()
   await page.keyboard.type('Keyboard Drill')
 
   // ADD is the next control after the input
