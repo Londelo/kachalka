@@ -237,13 +237,8 @@ export default function PlanPage() {
 
         {/* Error */}
         {error && (
-          <div
-            id="plan-error"
-            className="mb-4 w-full border-2 border-error bg-error-container p-3"
-          >
-            <p className="font-label-bold text-label-bold text-error">
-              {error}
-            </p>
+          <div className="mb-4 w-full">
+            <ErrorState id="plan-error">{error}</ErrorState>
           </div>
         )}
 
