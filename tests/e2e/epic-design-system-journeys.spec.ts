@@ -126,15 +126,14 @@ test.beforeAll(async ({ request }) => {
 // The keyboard journey
 // ─────────────────────────────────────────────────────────────────────────────
 
+// The dev server's own error overlay, which sits at the end of the tab order on every route. It is
+// not part of the app and is not a control any screen owes, so it is dropped from every list.
+const DEV_OVERLAY_TAG = 'NEXTJS-PORTAL'
+
 // The one keyboard rule this system has: an interactive element shows where the keyboard is. It is
 // carried two ways, and both are visible focus — the outline the button, link and select pieces
 // name, and the set-row box dropping its hard shadow while the field inside it holds focus, which
 // is the treatment the TextField piece designs for a field whose own outline is suppressed.
-const FOCUS_OUTLINE_WIDTH = '2px'
-const FOCUS_OUTLINE_COLOR = 'rgb(162, 0, 0)'
-
-const DEV_OVERLAY_TAG = 'NEXTJS-PORTAL'
-
 type FocusStop = {
   readonly key: string
   readonly tag: string
@@ -571,9 +570,9 @@ test('the design reference shows every piece the app ships, and shows nothing th
     ).toContain(documented?.[1])
   }
 
-  // Reference → app: every section the reference carries resolves to a file that exists. The kit
-  // sections are read back out of the map above, so a section the map does not know about is a
-  // section of the reference no piece of the app stands behind.
+  // Reference → app: every section the reference carries is one this file knows, and the file it
+  // claims to document is in the repository. A section naming a piece that was pruned, or a source
+  // file that moved, fails here rather than sitting in the reference unread.
   const documentedSections = [
     ...PIECE_SECTIONS.map(([pieceFile, section]) => [section, `src/components/ui/${pieceFile}`]),
     ...NON_KIT_SECTIONS,
