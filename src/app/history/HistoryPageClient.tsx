@@ -16,6 +16,7 @@ import Badge from '@/components/ui/badge'
 import Button from '@/components/ui/button'
 import EmptyState from '@/components/ui/empty-state'
 import Modal from '@/components/ui/modal'
+import SetRow from '@/components/ui/set-row'
 
 export default function HistoryPageClient() {
   const router = useRouter()
@@ -239,37 +240,20 @@ export default function HistoryPageClient() {
           {/* Set rows */}
           <div className="mb-6 flex flex-col gap-3" role="table" aria-label="Set lines">
             {selectedLog.log.sets.map((set, idx) => (
-              <div
+              <SetRow
                 key={idx}
-                className="flex items-center gap-3"
-                role="row"
-                data-id={`history-modal-set-row-${idx}`}
-              >
-                <div
-                  className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                  role="cell"
-                  data-id={`history-modal-set-count-${idx}`}
-                >
-                  <span className="font-label-mono text-label-mono text-secondary">SET:</span>
-                  <span className="font-body-md text-body-md text-on-surface">
-                    {getSetCount(set)}
-                  </span>
-                </div>
-                <div
-                  className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                  role="cell"
-                >
-                  <span className="font-label-mono text-label-mono text-secondary">LB:</span>
-                  <span className="font-body-md text-body-md text-on-surface">{set.weight}</span>
-                </div>
-                <div
-                  className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
-                  role="cell"
-                >
-                  <span className="font-label-mono text-label-mono text-secondary">REPS:</span>
-                  <span className="font-body-md text-body-md text-on-surface">{set.reps}</span>
-                </div>
-              </div>
+                editable={false}
+                values={{
+                  count: String(getSetCount(set)),
+                  weight: String(set.weight),
+                  reps: String(set.reps),
+                }}
+                exerciseName={selectedLog.log.exerciseName}
+                dataId={`history-modal-set-row-${idx}`}
+                rowRole="row"
+                cellRole="cell"
+                fieldDataIds={{ count: `history-modal-set-count-${idx}` }}
+              />
             ))}
           </div>
 

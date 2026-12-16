@@ -12,6 +12,9 @@ export interface SetRowProps {
   errorId?: string
   exerciseName: string
   id?: string
+  dataId?: string
+  rowRole?: 'row'
+  cellRole?: 'cell'
   fieldDataIds?: Partial<Record<SetRowField, string>>
   removeDataId?: string
   removeAriaLabel?: string
@@ -42,12 +45,15 @@ export default function SetRow({
   errorId,
   exerciseName,
   id,
+  dataId,
+  rowRole,
+  cellRole,
   fieldDataIds,
   removeDataId,
   removeAriaLabel,
 }: SetRowProps) {
   return (
-    <div id={id} className="flex flex-wrap items-center gap-3">
+    <div id={id} data-id={dataId} role={rowRole} className="flex flex-wrap items-center gap-3">
       {FIELDS.map(({ field, label, ariaLabel }) =>
         editable ? (
           <TextField
@@ -65,6 +71,8 @@ export default function SetRow({
         ) : (
           <div
             key={field}
+            role={cellRole}
+            data-id={fieldDataIds?.[field]}
             className="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"
           >
             <span className="font-label-mono text-label-mono text-secondary">{label}</span>
