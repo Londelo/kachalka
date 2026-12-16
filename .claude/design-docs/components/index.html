@@ -16,6 +16,11 @@
     <h1 class="mt-2 font-headline-xl text-headline-xl font-black uppercase text-on-surface">COMPONENT SOURCE OF TRUTH</h1>
     <p class="mt-2 font-body-lg text-body-lg text-on-surface">Every reusable front-end piece and asset in Kachalka, rendered live with the styles the app actually ships. Each block below is copy-paste identical to the class strings in <span class="font-label-mono text-label-mono">src/</span>.</p>
 
+    <div class="mt-8 border-4 border-on-surface bg-surface-container p-4">
+      <p class="font-body-lg text-body-lg text-on-surface">Border weight: the heavier weight for a surface (<span class="font-label-mono text-label-mono">border-4</span>), the lighter for a control nested inside one (<span class="font-label-mono text-label-mono">border-2</span>). With no elevation in this system, border weight is the only hierarchy signal.</p>
+      <p class="mt-2 font-body-lg text-body-lg text-on-surface">Zero radius: no corner in the system is rounded; every radius token is zero.</p>
+    </div>
+
     <div class="mt-10 space-y-16">
 
       <section>
@@ -262,12 +267,12 @@
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Assignment card — plan (left bar alternates primary / secondary)</p>
             <div class="w-full space-y-3">
-              <div class="w-full bg-surface-container border-2 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden">
+              <div class="w-full bg-surface-container border-4 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden">
                 <div class="absolute top-0 left-0 w-2 h-full bg-primary"></div>
                 <div class="pl-2 flex flex-1 flex-col"><p class="font-label-mono text-label-mono text-on-surface-variant uppercase">EXERCISE</p><h4 class="break-words flex-1 font-headline-md text-headline-md leading-none">Bench Press</h4></div>
                 <button type="button" class="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"><span class="material-symbols-outlined">close</span></button>
               </div>
-              <div class="w-full bg-surface-container border-2 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden">
+              <div class="w-full bg-surface-container border-4 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden">
                 <div class="absolute top-0 left-0 w-2 h-full bg-secondary"></div>
                 <div class="pl-2 flex flex-1 flex-col"><p class="font-label-mono text-label-mono text-on-surface-variant uppercase">EXERCISE</p><h4 class="break-words flex-1 font-headline-md text-headline-md leading-none">Squat</h4></div>
                 <button type="button" class="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"><span class="material-symbols-outlined">close</span></button>
@@ -276,7 +281,7 @@
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">History exercise row — clickable (bg-surface-container)</p>
-            <button type="button" class="w-full border-4 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press">
+            <button type="button" class="w-full border-2 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press">
               <div class="flex items-center justify-between">
                 <span class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</span>
                 <div class="flex gap-4">
@@ -315,7 +320,7 @@
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Plan — no assignments (opacity-40 grayscale)</p>
-            <div class="w-full opacity-40 grayscale border-2 border-on-surface p-xl flex flex-col items-center text-center gap-3">
+            <div class="w-full opacity-40 grayscale border-4 border-on-surface p-xl flex flex-col items-center text-center gap-3">
               <span class="material-symbols-outlined text-[64px]">block</span>
               <p class="font-headline-md text-headline-md uppercase leading-tight">NO ASSIGNMENTS — DEPLOY EXERCISES TO BEGIN YOUR CAMPAIGN</p>
             </div>
@@ -347,8 +352,8 @@
             <div class="w-full border-2 border-error bg-error-container p-3"><p class="font-label-bold text-label-bold text-error">Failed to add exercise</p></div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Banner — modal (rounded, text-sm)</p>
-            <div class="rounded border-2 border-error bg-error-container p-2 text-sm text-error" role="alert">That commander name is already taken</div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Banner — modal (text-sm)</p>
+            <div class="border-2 border-error bg-error-container p-2 text-sm text-error" role="alert">That commander name is already taken</div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Inline — today card</p>
@@ -375,8 +380,8 @@
               <div class="w-full max-w-sm border-4 border-on-surface bg-surface-container-high p-6 neo-shadow">
                 <h3 class="mb-4 font-headline-md text-headline-md font-black uppercase text-on-surface">NEW COMMANDER</h3>
                 <form class="flex flex-col gap-3">
-                  <input type="text" placeholder="Commander name" maxLength="100" class="flex-1 border-4 border-on-surface bg-surface px-3 py-2 font-label-mono text-label-mono" />
-                  <button type="button" class="border-4 border-on-surface bg-primary px-4 py-2 font-label-bold text-label-bold uppercase text-on-primary transition-all active-press disabled:opacity-50">ADD COMMANDER</button>
+                  <input type="text" placeholder="Commander name" maxLength="100" class="flex-1 border-2 border-on-surface bg-surface px-3 py-2 font-label-mono text-label-mono" />
+                  <button type="button" class="border-2 border-on-surface bg-primary px-4 py-2 font-label-bold text-label-bold uppercase text-on-primary transition-all active-press disabled:opacity-50">ADD COMMANDER</button>
                 </form>
                 <button type="button" class="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
               </div>
@@ -395,7 +400,7 @@
                   <select class="w-full bg-background border-2 border-on-surface p-md font-body-lg appearance-none focus:border-primary focus:ring-0"><option>CHOOSE DRILL...</option><option>Deadlift</option></select>
                   <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"><span class="material-symbols-outlined">expand_more</span></div>
                 </div>
-                <button type="button" class="w-full bg-primary-container text-on-primary-container border-4 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50 transition-all">ASSIGN</button>
+                <button type="button" class="w-full bg-primary-container text-on-primary-container border-2 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50 transition-all">ASSIGN</button>
                 <button type="button" class="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
               </div>
             </div>
@@ -410,7 +415,7 @@
                 </div>
                 <label class="mb-1 block font-label-bold text-label-bold uppercase">EXERCISE NAME</label>
                 <input type="text" placeholder="Enter exercise name..." class="w-full bg-background border-2 border-on-surface p-md font-body-lg focus:border-primary focus:ring-0 mb-4" />
-                <button type="button" class="w-full bg-primary-container text-on-primary-container border-4 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50">ADD</button>
+                <button type="button" class="w-full bg-primary-container text-on-primary-container border-2 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50">ADD</button>
                 <button type="button" class="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
               </div>
             </div>
@@ -435,7 +440,7 @@
                   <div class="flex-1 text-center"><p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p><p class="font-headline-md text-headline-md font-black text-on-surface">3</p></div>
                   <div class="flex-1 text-center"><p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p><p class="font-headline-md text-headline-md font-black text-on-surface">225</p></div>
                 </div>
-                <button type="button" class="mt-6 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">CLOSE</button>
+                <button type="button" class="mt-6 w-full border-2 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">CLOSE</button>
               </div>
             </div>
           </div>
@@ -458,7 +463,7 @@
                   <p class="font-label-mono text-label-mono uppercase text-secondary">TOTAL VOLUME</p>
                   <p class="font-headline-md text-headline-md font-black text-primary">4,225</p>
                 </div>
-                <button type="button" class="mt-6 w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">CLOSE</button>
+                <button type="button" class="mt-6 w-full border-2 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">CLOSE</button>
               </div>
             </div>
           </div>
