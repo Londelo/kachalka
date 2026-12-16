@@ -13,9 +13,11 @@
 <body class="bg-background text-on-surface font-body-md">
   <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
     <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
-    <a href="../index.html" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Change commander">
-      <span class="material-symbols-outlined text-primary">account_circle</span>
-    </a>
+    <div class="absolute right-6 top-1/2 -translate-y-1/2">
+      <a href="../index.html" class="flex items-center gap-2 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Change commander">
+        <span class="material-symbols-outlined text-primary">account_circle</span>
+      </a>
+    </div>
   </header>
 
   <main class="mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-[24px] pb-[24px]" id="user-selection-main">
@@ -26,10 +28,10 @@
     </div>
 
     <div class="flex w-full flex-col gap-8" id="user-cards-grid">
-      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Bruno</button>
-      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Max</button>
-      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Rip</button>
-      <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-red-500 py-8 text-3xl font-black uppercase text-background transition-all neo-shadow active-press hover:bg-red-600">Add User</button>
+      <button type="button" id="user-card-1" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Bruno</button>
+      <button type="button" id="user-card-2" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Max</button>
+      <button type="button" id="user-card-3" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Rip</button>
+      <button type="button" id="add-user-button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Add User</button>
     </div>
   </main>
 </body>
