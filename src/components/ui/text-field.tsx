@@ -9,6 +9,7 @@ export interface TextFieldProps {
   invalid?: boolean
   errorId?: string
   id?: string
+  autoFocus?: boolean
   inputId?: string
   dataId?: string
 }
@@ -24,6 +25,7 @@ export default function TextField({
   invalid = false,
   errorId,
   id,
+  autoFocus = false,
   inputId,
   dataId,
 }: TextFieldProps) {
@@ -43,6 +45,7 @@ export default function TextField({
         disabled={disabled}
         data-id={dataId}
         aria-label={ariaLabel}
+        autoFocus={autoFocus}
         {...(invalid ? { 'aria-invalid': 'true' as const } : {})}
         {...(errorId ? { 'aria-describedby': errorId } : {})}
         className="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none"

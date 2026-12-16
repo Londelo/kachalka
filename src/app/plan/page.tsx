@@ -16,6 +16,12 @@ import { numberToDayOfWeek, DAY_NAMES } from "@/features/routine/routine-entity"
 import { getAssignmentsForDay, getDayLabel, isDaySelected } from './utils'
 import { useLoading } from '@/components/loading-context'
 import { useCommanderId } from '@/components/commander-context'
+import Button from '@/components/ui/button'
+import Surface from '@/components/ui/surface'
+import Modal from '@/components/ui/modal'
+import ErrorState from '@/components/ui/error-state'
+import TextField from '@/components/ui/text-field'
+import SelectField from '@/components/ui/select-field'
 
 const DAYS = DAY_NAMES;
 
@@ -248,18 +254,13 @@ export default function PlanPage() {
             {DAYS.map((_, dayIndex) => {
               const selected = isDaySelected(selectedDay, dayIndex);
               return (
-                <button
+                <Button
                   key={DAYS[dayIndex]}
-                  type="button"
+                  variant={selected ? "action" : "secondary"}
                   onClick={() => handleDayClick(dayIndex)}
-                  className={`flex-1 min-w-0 border-2 border-on-surface py-3 font-label-bold text-label-bold uppercase transition-colors ${
-                    selected
-                      ? "bg-primary text-on-primary neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px]"
-                      : "bg-surface-container-low text-on-surface hover:bg-surface-variant"
-                  }`}
                 >
                   {getDayLabel(dayIndex)}
-                </button>
+                </Button>
               );
             })}
           </section>
@@ -285,27 +286,34 @@ export default function PlanPage() {
                     <div
                       key={a.id.value}
                       id={`assignment-card-${a.id.value}`}
-                      className="w-full bg-surface-container border-2 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden"
+                      className="relative w-full overflow-hidden"
                     >
-                      <div
-                        className={`absolute top-0 left-0 w-2 h-full ${idx % 2 === 0 ? "bg-primary" : "bg-secondary"}`}
-                      />
-                      <div className="pl-2 flex flex-1 flex-col">
-                        <p className="font-label-mono text-label-mono text-on-surface-variant uppercase">
-                          EXERCISE
-                        </p>
-                        <h4 className="break-words flex-1 font-headline-md text-headline-md leading-none">
-                          {exercises.find((ex) => ex.id === a.exerciseId)
-                            ?.name ?? "UNKNOWN EXERCISE"}
-                        </h4>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveExercise(a.id.value)}
-                        className="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"
-                      >
-                        <span className="material-symbols-outlined">close</span>
-                      </button>
+                      <Surface tone="container">
+                        <div className="flex justify-between items-start py-3 px-4">
+                          <div
+                            className={`absolute top-1 bottom-1 left-1 w-2 ${idx % 2 === 0 ? "bg-primary" : "bg-secondary"}`}
+                          />
+                          <div className="pl-2 flex flex-1 flex-col">
+                            <p className="font-label-mono text-label-mono text-on-surface-variant uppercase">
+                              EXERCISE
+                            </p>
+                            <h4 className="break-words flex-1 font-headline-md text-headline-md leading-none">
+                              {exercises.find((ex) => ex.id === a.exerciseId)
+                                ?.name ?? "UNKNOWN EXERCISE"}
+                            </h4>
+                          </div>
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            onClick={() => handleRemoveExercise(a.id.value)}
+                            ariaLabel="close"
+                          >
+                            <span className="material-symbols-outlined">
+                              close
+                            </span>
+                          </Button>
+                        </div>
+                      </Surface>
                     </div>
                   ))}
                 </div>
@@ -325,179 +333,130 @@ export default function PlanPage() {
           {/* Add Exercise button — opens modal in select mode */}
           {isDaySelected(selectedDay, selectedDay) && (
             <div className="mt-4 flex justify-center">
-              <button
-                type="button"
-                onClick={handleAddExistingClick}
-                className="w-full max-w-sm border-4 border-on-surface bg-background py-3 font-headline-md uppercase font-bold text-on-surface transition-all active-press"
-              >
-                ADD EXERCISE
-              </button>
+              <Button onClick={handleAddExistingClick}>ADD EXERCISE</Button>
             </div>
           )}
         </div>
 
-        {/* Add Existing Exercise Modal */}
-        {showModal && (
-          <div
-            id="plan-modal"
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
-            onClick={handleModalClose}
-            role="dialog"
-            aria-label={
-              modalMode === "select" ? "Assign exercise" : "Create new exercise"
-            }
-            aria-modal="true"
-          >
-            <div
-              className="w-full max-w-md border-4 border-on-surface bg-surface-container-high p-6 flex flex-col neo-shadow sm:max-w-sm"
-              id="add-existing-exercise-modal"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {modalMode === "select" ? (
-                <>
-                  {/* Task 4: Renamed heading with toggle button */}
-                  <div className="mb-4 flex items-center justify-between">
-                    <h3 className="font-headline-md text-headline-md font-black uppercase text-on-surface">
-                      ASSIGN EXERCISE
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setModalMode("new")}
-                      className="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background font-headline-md uppercase font-bold text-on-surface neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all"
-                      aria-label="Create new exercise"
-                      title="Create new exercise"
-                    >
-                      <span className="material-symbols-outlined">add</span>
-                    </button>
-                  </div>
+        <Modal
+          id="plan-modal"
+          panelId="add-existing-exercise-modal"
+          open={showModal}
+          onClose={handleModalClose}
+          label={
+            modalMode === "select" ? "Assign exercise" : "Create new exercise"
+          }
+          panelClassName="max-w-md sm:max-w-sm flex flex-col bg-surface-container-high"
+        >
+          {modalMode === "select" ? (
+            <>
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="font-headline-md text-headline-md font-black uppercase text-on-surface">
+                  ASSIGN EXERCISE
+                </h3>
+                <Button
+                  variant="icon"
+                  onClick={() => setModalMode("new")}
+                  ariaLabel="Create new exercise"
+                >
+                  <span className="material-symbols-outlined">add</span>
+                </Button>
+              </div>
 
-                  {error && (
-                    <p
-                      className="mb-3 rounded border-2 border-error bg-error-container p-2 text-sm text-error"
-                      role="alert"
-                    >
-                      {error}
-                    </p>
-                  )}
-
-                  <label className="mb-1 block font-label-bold text-label-bold uppercase">
-                    SELECT EXERCISE
-                  </label>
-                  <div className="relative mb-4">
-                    <select
-                      value={selectedExerciseId ?? ""}
-                      onChange={(e) =>
-                        setSelectedExerciseId(
-                          e.target.value ? parseInt(e.target.value, 10) : null,
-                        )
-                      }
-                      className="w-full bg-background border-2 border-on-surface p-md font-body-lg appearance-none focus:border-primary focus:ring-0"
-                    >
-                      <option value="">CHOOSE DRILL...</option>
-                      {availableExercises.length === 0 && (
-                        <option value="" disabled>
-                          NO EXERCISES AVAILABLE
-                        </option>
-                      )}
-                      {availableExercises.map((ex) => (
-                        <option key={ex.id} value={ex.id}>
-                          {ex.name}
-                        </option>
-                      ))}
-                    </select>
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                      <span className="material-symbols-outlined">
-                        expand_more
-                      </span>
-                    </div>
-                  </div>
-
-                  {availableExercises.length === 0 && (
-                    <p className="mb-3 text-center text-sm opacity-60">
-                      All exercises are already assigned to this day.
-                    </p>
-                  )}
-
-                  {/* Task 4: DEPLOY → ASSIGN */}
-                  <button
-                    type="button"
-                    onClick={handleModalAddExercise}
-                    disabled={selectedExerciseId === null}
-                    className="w-full bg-primary-container text-on-primary-container border-4 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50 transition-all"
-                  >
-                    ASSIGN
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleModalClose}
-                    className="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors"
-                  >
-                    CANCEL
-                  </button>
-                </>
-              ) : (
-                <>
-                  {/* Task 3: New exercise form with toggle button */}
-                  <div className="mb-4 flex items-center justify-between">
-                    <h3 className="font-headline-md text-headline-md font-black uppercase text-on-surface">
-                      NEW EXERCISE
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => setModalMode("select")}
-                      className="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background font-headline-md uppercase font-bold text-on-surface neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all"
-                      aria-label="Select existing exercise"
-                      title="Select existing exercise"
-                    >
-                      <span className="material-symbols-outlined">
-                        arrow_back
-                      </span>
-                    </button>
-                  </div>
-
-                  {error && (
-                    <p
-                      className="mb-3 rounded border-2 border-error bg-error-container p-2 text-sm text-error"
-                      role="alert"
-                    >
-                      {error}
-                    </p>
-                  )}
-
-                  <label className="mb-1 block font-label-bold text-label-bold uppercase">
-                    EXERCISE NAME
-                  </label>
-                  <input
-                    type="text"
-                    value={newExerciseName}
-                    onChange={(e) => setNewExerciseName(e.target.value)}
-                    placeholder="Enter exercise name..."
-                    className="w-full bg-background border-2 border-on-surface p-md font-body-lg focus:border-primary focus:ring-0 mb-4"
-                    autoFocus
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleCreateExercise}
-                    disabled={!newExerciseName.trim() || creatingExercise}
-                    className="w-full bg-primary-container text-on-primary-container border-4 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50"
-                  >
-                    {creatingExercise ? "..." : "ADD"}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleModalClose}
-                    className="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors"
-                  >
-                    CANCEL
-                  </button>
-                </>
+              {error && (
+                <div className="mb-3">
+                  <ErrorState>{error}</ErrorState>
+                </div>
               )}
-            </div>
-          </div>
-        )}
+
+              <label className="mb-1 block font-label-bold text-label-bold uppercase">
+                SELECT EXERCISE
+              </label>
+              <div className="mb-4">
+                <SelectField
+                  value={String(selectedExerciseId ?? "")}
+                  onChange={(value) =>
+                    setSelectedExerciseId(value ? parseInt(value, 10) : null)
+                  }
+                  options={availableExercises.map((ex) => ({
+                    value: String(ex.id),
+                    label: ex.name,
+                  }))}
+                  placeholder={
+                    availableExercises.length === 0
+                      ? "NO EXERCISES AVAILABLE"
+                      : "CHOOSE DRILL..."
+                  }
+                  placeholderDisabled={availableExercises.length === 0}
+                />
+              </div>
+
+              {availableExercises.length === 0 && (
+                <p className="mb-3 text-center text-sm opacity-60">
+                  All exercises are already assigned to this day.
+                </p>
+              )}
+
+              <Button
+                onClick={handleModalAddExercise}
+                disabled={selectedExerciseId === null}
+              >
+                ASSIGN
+              </Button>
+
+              <div className="mt-3 grid">
+                <Button variant="secondary" onClick={handleModalClose}>
+                  CANCEL
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="font-headline-md text-headline-md font-black uppercase text-on-surface">
+                  NEW EXERCISE
+                </h3>
+                <Button
+                  variant="icon"
+                  onClick={() => setModalMode("select")}
+                  ariaLabel="Select existing exercise"
+                >
+                  <span className="material-symbols-outlined">arrow_back</span>
+                </Button>
+              </div>
+
+              {error && (
+                <div className="mb-3">
+                  <ErrorState>{error}</ErrorState>
+                </div>
+              )}
+
+              <div className="mb-4">
+                <TextField
+                  label="EXERCISE NAME"
+                  value={newExerciseName}
+                  onChange={setNewExerciseName}
+                  ariaLabel="Exercise name"
+                  placeholder="Enter exercise name..."
+                  autoFocus
+                />
+              </div>
+
+              <Button
+                onClick={handleCreateExercise}
+                disabled={!newExerciseName.trim() || creatingExercise}
+              >
+                {creatingExercise ? "..." : "ADD"}
+              </Button>
+
+              <div className="mt-3 grid">
+                <Button variant="secondary" onClick={handleModalClose}>
+                  CANCEL
+                </Button>
+              </div>
+            </>
+          )}
+        </Modal>
       </main>
     </>
   );
