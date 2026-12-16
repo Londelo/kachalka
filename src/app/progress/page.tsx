@@ -267,7 +267,7 @@ export default function ProgressPage() {
               {calcExerciseMetrics(selectedBar.exercises).map((ex) => (
                 <Surface key={ex.name} tone="container">
                   <div data-id="progress-exercise-row" className="p-3">
-                    <div data-id="progress-exercise-name" className="font-headline-sm font-black uppercase text-on-surface">
+                    <div data-id="progress-exercise-name" className="font-headline-md text-headline-md font-black uppercase text-on-surface">
                       {ex.name}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-label-bold text-label-bold text-on-surface">
