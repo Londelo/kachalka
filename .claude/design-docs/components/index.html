@@ -68,7 +68,7 @@
 
       <section id="focus-treatment">
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Focus Treatment</h2>
-        <p class="mb-6 font-body-lg text-body-lg text-on-surface">The app has one focus rule and only this one: an interactive element shows a visible focus style. The app does nothing else with the keyboard.</p>
+        <p class="mb-6 font-body-lg text-body-lg text-on-surface">The app has one focus rule and only this one: an interactive element shows a visible focus style. Beyond that, the app moves focus in exactly two places — the two dialogs that focus their name field on open — and handles no keyboard events at all.</p>
         <div class="space-y-8">
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">The focus treatment — tab to this link to see it: a 2px primary outline, offset 2px from the element</p>
@@ -86,8 +86,16 @@
             </ul>
           </div>
           <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Focus on open — the two dialogs that move focus for you</p>
+            <ul class="list-disc space-y-2 pl-6 font-body-lg text-body-lg text-on-surface">
+              <li>The add-commander dialog focuses its name input on open: <span class="font-label-mono text-label-mono">src/components/add-user-modal.tsx</span> calls <span class="font-label-mono text-label-mono">document.querySelector('#add-user-name-input')?.focus()</span> when the dialog opens.</li>
+              <li>The plan page's new-exercise dialog focuses its name field on open: the TextField is passed <span class="font-label-mono text-label-mono">autoFocus</span> (<span class="font-label-mono text-label-mono">src/app/plan/page.tsx</span>), and the TextField piece passes <span class="font-label-mono text-label-mono">autoFocus</span> through to its input (<span class="font-label-mono text-label-mono">src/components/ui/text-field.tsx</span>).</li>
+            </ul>
+            <p class="mt-2 font-body-lg text-body-lg text-on-surface">The Modal piece itself is inert — it attaches no keyboard behaviour and moves no focus on open. The app's dialogs move focus through their callers, which is what the two entries above are.</p>
+          </div>
+          <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">What the app does not do</p>
-            <p class="font-body-lg text-body-lg text-on-surface">Dialogs close by clicking the backdrop or Cancel, and nothing in the app moves focus for you.</p>
+            <p class="font-body-lg text-body-lg text-on-surface">Dialogs close by clicking the backdrop or Cancel. The app has no Escape handler, no focus trap, and no focus return to the opener.</p>
           </div>
         </div>
       </section>
