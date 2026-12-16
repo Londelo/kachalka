@@ -66,6 +66,33 @@
         </div>
       </section>
 
+      <section id="focus-treatment">
+        <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Focus Treatment</h2>
+        <p class="mb-6 font-body-lg text-body-lg text-on-surface">The app has one focus rule and only this one: an interactive element shows a visible focus style. The app does nothing else with the keyboard.</p>
+        <div class="space-y-8">
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">The focus treatment — tab to this link to see it: a 2px primary outline, offset 2px from the element</p>
+            <div class="border-4 border-on-surface bg-background p-4">
+              <a href="#" class="inline-flex items-center gap-2 font-label-bold text-label-bold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="focus-demo-link">Bruno<span class="material-symbols-outlined">account_circle</span></a>
+            </div>
+            <p class="mt-2 font-body-lg text-body-lg text-on-surface">The focus treatment is the one on the header account link: <span class="font-label-mono text-label-mono">focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary</span> — a 2px primary outline drawn 2px outside the element. The app carries it on every interactive piece: buttons, links, selects, and the modal panel itself.</p>
+            <p class="mt-2 font-body-lg text-body-lg text-on-surface">Drift found in this file, left for the ticket that owns the entries: the plan-page input and select entries carry <span class="font-label-mono text-label-mono">focus:border-primary focus:ring-0</span>, but the shipped <span class="font-label-mono text-label-mono">src/components/ui/text-field.tsx</span> and <span class="font-label-mono text-label-mono">select-field.tsx</span> carry no such class — the shipped select carries the focus treatment above and the shipped input relies on its row's focus-within idiom.</p>
+          </div>
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">The three focus idioms the app carries</p>
+            <ul class="list-disc space-y-2 pl-6 font-body-lg text-body-lg text-on-surface">
+              <li><span class="font-label-mono text-label-mono">focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary</span> — the focus treatment above, on links, buttons, selects, and the modal panel.</li>
+              <li><span class="font-label-mono text-label-mono">focus-within:[box-shadow:none]</span> — on a set row: while a field inside the row is focused, the row drops its hard shadow so the pressed look and the focused field do not fight.</li>
+              <li><span class="font-label-mono text-label-mono">focus:border-primary focus:ring-0</span> — on the plan-page input and select: the border turns primary on focus and the default ring is dropped.</li>
+            </ul>
+          </div>
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">What the app does not do</p>
+            <p class="font-body-lg text-body-lg text-on-surface">Dialogs close by clicking the backdrop or Cancel, and nothing in the app moves focus for you.</p>
+          </div>
+        </div>
+      </section>
+
       <section>
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Header</h2>
         <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">App header — menu, title, commander name, account</p>
