@@ -1,3 +1,5 @@
+import { useBorderWeightClass } from '@/components/border-weight'
+
 export interface TextFieldProps {
   label: string
   value: string
@@ -29,10 +31,12 @@ export default function TextField({
   inputId,
   dataId,
 }: TextFieldProps) {
+  const weightClass = useBorderWeightClass()
+
   return (
     <div
       id={id}
-      className="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2"
+      className={`flex flex-1 flex-row items-center gap-2 ${weightClass} border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2`}
     >
       <span className="font-label-mono text-label-mono text-secondary">{label}</span>
       <input

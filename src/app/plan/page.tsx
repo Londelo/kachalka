@@ -253,6 +253,7 @@ export default function PlanPage() {
                 <Button
                   key={DAYS[dayIndex]}
                   variant={selected ? "action" : "secondary"}
+                  weight={selected ? "surface" : "nested"}
                   onClick={() => handleDayClick(dayIndex)}
                 >
                   {getDayLabel(dayIndex)}

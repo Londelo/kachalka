@@ -163,6 +163,7 @@ export default function ProgressPage() {
             <Button
               key={r}
               variant={range === r ? 'action' : 'secondary'}
+              weight={range === r ? 'surface' : 'nested'}
               onClick={() => setRange(r)}
             >
               {r}
@@ -176,6 +177,7 @@ export default function ProgressPage() {
             <Button
               key={g}
               variant={granularity === g ? 'action' : 'secondary'}
+              weight={granularity === g ? 'surface' : 'nested'}
               onClick={() => setGranularity(g)}
             >
               {g}

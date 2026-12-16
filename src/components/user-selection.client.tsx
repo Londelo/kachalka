@@ -65,7 +65,7 @@ interface UserCardProps {
 
 function UserCard({ user, onSelect }: UserCardProps) {
   return (
-    <Button variant="secondary" onClick={onSelect} id={`user-card-${user.id.value}`}>
+    <Button variant="secondary" weight="nested" onClick={onSelect} id={`user-card-${user.id.value}`}>
       {user.name}
     </Button>
   )

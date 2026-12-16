@@ -1,3 +1,5 @@
+import { useBorderWeightClass } from '@/components/border-weight'
+
 export interface SelectFieldOption {
   value: string
   label: string
@@ -24,6 +26,8 @@ export default function SelectField({
   disabled = false,
   id,
 }: SelectFieldProps) {
+  const weightClass = useBorderWeightClass()
+
   return (
     <div id={id} className="relative w-full">
       <select
@@ -31,7 +35,7 @@ export default function SelectField({
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}
         aria-label={ariaLabel}
-        className="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow active-press transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className={`w-full appearance-none ${weightClass} border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow active-press transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
       >
         {placeholder !== undefined && (
           <option value="" disabled={placeholderDisabled}>

@@ -21,7 +21,7 @@ export default function Header({ onMenuToggle, commanderName = null }: HeaderPro
     >
       {!isSelectUser && (
         <div className="absolute left-6 top-1/2 -translate-y-1/2">
-          <Button variant="icon" id="header-nav-btn" onClick={onMenuToggle}>
+          <Button variant="icon" weight="nested" id="header-nav-btn" onClick={onMenuToggle}>
             <span className="material-symbols-outlined text-primary">menu</span>
           </Button>
         </div>

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react'
+import { InsideSurfaceProvider } from '@/components/border-weight'
 
 export type SurfaceTone = 'base' | 'container' | 'container-low' | 'fixed'
 
@@ -22,7 +23,7 @@ export default function Surface({ children, tone = 'base', className, dataId }: 
       data-id={dataId}
       className={`border-4 border-on-surface ${toneBackground[tone]}${className ? ` ${className}` : ''}`}
     >
-      {children}
+      <InsideSurfaceProvider>{children}</InsideSurfaceProvider>
     </div>
   )
 }

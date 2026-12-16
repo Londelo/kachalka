@@ -1,6 +1,7 @@
 'use client'
 
 import { ReactNode } from 'react'
+import { InsideSurfaceProvider } from '@/components/border-weight'
 
 export interface ModalProps {
   open: boolean
@@ -43,7 +44,7 @@ export default function Modal({
         tabIndex={-1}
         className={`w-full border-4 border-on-surface bg-background p-6 neo-shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${panelClassName ?? ''}`}
       >
-        {children}
+        <InsideSurfaceProvider>{children}</InsideSurfaceProvider>
       </div>
     </div>
   )

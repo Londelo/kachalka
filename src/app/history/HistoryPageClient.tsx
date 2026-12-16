@@ -166,7 +166,7 @@ export default function HistoryPageClient() {
                 {/* Aggregate metadata row */}
                 <div className="mt-4 grid grid-cols-3 gap-3">
                   {/* Total Volume */}
-                  <div className="border-4 border-on-surface bg-on-surface p-3">
+                  <div className="border-2 border-on-surface bg-on-surface p-3">
                     <p className="font-label-mono text-label-mono uppercase text-background">
                       VOLUME
                     </p>
@@ -182,7 +182,7 @@ export default function HistoryPageClient() {
                   </div>
 
                   {/* Total Sets */}
-                  <div className="border-4 border-on-surface bg-on-surface p-3">
+                  <div className="border-2 border-on-surface bg-on-surface p-3">
                     <p className="font-label-mono text-label-mono uppercase text-background">
                       SETS
                     </p>
@@ -198,7 +198,7 @@ export default function HistoryPageClient() {
                   </div>
 
                   {/* Total Reps */}
-                  <div className="border-4 border-on-surface bg-on-surface p-3">
+                  <div className="border-2 border-on-surface bg-on-surface p-3">
                     <p className="font-label-mono text-label-mono uppercase text-background">
                       REPS
                     </p>
