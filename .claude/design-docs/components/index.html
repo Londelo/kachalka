@@ -31,7 +31,7 @@
           <div><p class="mb-1 font-label-mono text-label-mono uppercase text-secondary">headline-md · Epilogue 24/800</p><p class="font-headline-md text-headline-md uppercase text-on-surface">CURRENT ASSETS</p></div>
           <div><p class="mb-1 font-label-mono text-label-mono uppercase text-secondary">label-bold · Space Grotesk 14/700 · 0.05em</p><p class="font-label-bold text-label-bold uppercase text-on-surface">ADD A SET</p></div>
           <div><p class="mb-1 font-label-mono text-label-mono uppercase text-secondary">label-mono · Space Grotesk 12/500</p><p class="font-label-mono text-label-mono text-secondary">EXERCISE</p></div>
-          <div><p class="mb-1 font-label-mono text-label-mono uppercase text-secondary">body-lg · Inter 18/500</p><p class="font-body-lg text-body-lg text-on-surface">No workout scheduled. Set up your routine in Profile.</p></div>
+          <div><p class="mb-1 font-label-mono text-label-mono uppercase text-secondary">body-lg · Inter 18/500</p><p class="font-body-lg text-body-lg text-on-surface">SET UP YOUR ROUTINE IN MY BATTLE PLAN</p></div>
           <div><p class="mb-1 font-label-mono text-label-mono uppercase text-secondary">body-md · Inter 16/400</p><p class="font-body-md text-body-md text-on-surface">Track your weightlifting workouts.</p></div>
         </div>
       </section>
@@ -76,14 +76,13 @@
               <a href="#" class="inline-flex items-center gap-2 font-label-bold text-label-bold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="focus-demo-link">Bruno<span class="material-symbols-outlined">account_circle</span></a>
             </div>
             <p class="mt-2 font-body-lg text-body-lg text-on-surface">The focus treatment is the one on the header account link: <span class="font-label-mono text-label-mono">focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary</span> — a 2px primary outline drawn 2px outside the element. The app carries it on every interactive piece: buttons, links, selects, and the modal panel itself.</p>
-            <p class="mt-2 font-body-lg text-body-lg text-on-surface">Drift found in this file, left for the ticket that owns the entries: the plan-page input and select entries carry <span class="font-label-mono text-label-mono">focus:border-primary focus:ring-0</span>, but the shipped <span class="font-label-mono text-label-mono">src/components/ui/text-field.tsx</span> and <span class="font-label-mono text-label-mono">select-field.tsx</span> carry no such class — the shipped select carries the focus treatment above and the shipped input relies on its row's focus-within idiom.</p>
+            <p class="mt-2 font-body-lg text-body-lg text-on-surface">The drift this section once flagged is fixed: the plan-page input and select entries now carry the shipped class strings — the select carries the focus treatment above, and the input relies on its row's focus-within idiom.</p>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">The three focus idioms the app carries</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">The two focus idioms the app carries</p>
             <ul class="list-disc space-y-2 pl-6 font-body-lg text-body-lg text-on-surface">
               <li><span class="font-label-mono text-label-mono">focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary</span> — the focus treatment above, on links, buttons, selects, and the modal panel.</li>
               <li><span class="font-label-mono text-label-mono">focus-within:[box-shadow:none]</span> — on a set row: while a field inside the row is focused, the row drops its hard shadow so the pressed look and the focused field do not fight.</li>
-              <li><span class="font-label-mono text-label-mono">focus:border-primary focus:ring-0</span> — on the plan-page input and select: the border turns primary on focus and the default ring is dropped.</li>
             </ul>
           </div>
           <div>
@@ -97,20 +96,26 @@
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Header</h2>
         <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">App header — menu, title, commander name, account</p>
         <div class="mb-6 border-4 border-on-surface">
-          <header class="relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
-            <button class="absolute left-6 top-1/2 -translate-y-1/2 flex items-center gap-2 active:scale-95" id="header-nav-btn"><span class="material-symbols-outlined text-primary">menu</span></button>
+          <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
+            <div class="absolute left-6 top-1/2 -translate-y-1/2">
+              <button type="button" class="border-2 border-on-surface bg-background text-on-surface flex shrink-0 items-center justify-center size-10 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-nav-btn"><span class="material-symbols-outlined text-primary">menu</span></button>
+            </div>
             <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
-            <a href="#" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
-              <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
-              <span class="material-symbols-outlined text-primary">account_circle</span>
-            </a>
+            <div class="absolute right-6 top-1/2 -translate-y-1/2">
+              <a href="#" class="flex items-center gap-2 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
+                <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
+                <span class="material-symbols-outlined text-primary">account_circle</span>
+              </a>
+            </div>
           </header>
         </div>
         <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Select-commander header — no menu, no name</p>
         <div class="mb-6 border-4 border-on-surface">
-          <header class="relative h-14 w-full border-b-4 border-on-surface bg-background px-6">
+          <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6">
             <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
-            <a href="#" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2" aria-label="Change commander"><span class="material-symbols-outlined text-primary">account_circle</span></a>
+            <div class="absolute right-6 top-1/2 -translate-y-1/2">
+              <a href="#" class="flex items-center gap-2 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Change commander"><span class="material-symbols-outlined text-primary">account_circle</span></a>
+            </div>
           </header>
         </div>
       </section>
@@ -120,10 +125,10 @@
         <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Open panel — active tab (WORKOUT) and inactive tabs</p>
         <div class="w-72 border-4 border-on-surface bg-background">
           <nav class="flex flex-col">
-            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active:scale-95 bg-primary text-on-primary"><span class="material-symbols-outlined">fitness_center</span><span class="font-label-bold text-label-bold uppercase">WORKOUT</span></a>
-            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active:scale-95 hover:bg-surface-container-highest text-on-surface"><span class="material-symbols-outlined">calendar_today</span><span class="font-label-bold text-label-bold uppercase">HISTORY</span></a>
-            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active:scale-95 hover:bg-surface-container-highest text-on-surface"><span class="material-symbols-outlined">monitoring</span><span class="font-label-bold text-label-bold uppercase">PROGRESS</span></a>
-            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active:scale-95 hover:bg-surface-container-highest text-on-surface"><span class="material-symbols-outlined">settings</span><span class="font-label-bold text-label-bold uppercase">PLAN</span></a>
+            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary bg-primary text-on-primary"><span class="material-symbols-outlined">fitness_center</span><span class="font-label-bold text-label-bold uppercase">WORKOUT</span></a>
+            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:bg-surface-container-highest text-on-surface"><span class="material-symbols-outlined">calendar_today</span><span class="font-label-bold text-label-bold uppercase">HISTORY</span></a>
+            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:bg-surface-container-highest text-on-surface"><span class="material-symbols-outlined">monitoring</span><span class="font-label-bold text-label-bold uppercase">PROGRESS</span></a>
+            <a href="#" class="flex items-center gap-4 px-6 py-3 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:bg-surface-container-highest text-on-surface"><span class="material-symbols-outlined">settings</span><span class="font-label-bold text-label-bold uppercase">PLAN</span></a>
           </nav>
         </div>
       </section>
@@ -133,72 +138,65 @@
         <div class="space-y-8">
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Primary action — ADD A SET / CLOSE</p>
-            <button type="button" class="w-full border-4 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">ADD A SET</button>
+            <button type="button" class="w-full border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD A SET</button>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">User card — select-commander</p>
-            <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press">Bruno</button>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">User card — select-commander — the secondary button</p>
+            <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Bruno</button>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Add User — red-500, hover red-600</p>
-            <button type="button" class="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-red-500 py-8 text-3xl font-black uppercase text-background transition-all neo-shadow active-press hover:bg-red-600">Add User</button>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Add User — the primary action, the app's one action red</p>
+            <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">Add User</button>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Modal submit — bg-primary, disabled at 50% opacity</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Modal submit — the primary action, disabled at 50% opacity</p>
             <div class="flex gap-4">
-              <button type="button" class="border-4 border-on-surface bg-primary px-4 py-2 font-label-bold text-label-bold uppercase text-on-primary transition-all active-press">ADD COMMANDER</button>
-              <button type="button" disabled class="border-4 border-on-surface bg-primary px-4 py-2 font-label-bold text-label-bold uppercase text-on-primary transition-all active-press disabled:opacity-50">ADD COMMANDER</button>
+              <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD COMMANDER</button>
+              <button type="button" disabled class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD COMMANDER</button>
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Cancel / secondary — border-2, hover surface-container</p>
-            <button type="button" class="w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Cancel / secondary — border-2, bg-surface</p>
+            <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">CANCEL</button>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Toggle view — PAST / CURRENT SESSION</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Remove set — icon-destructive, size-8, bg-error</p>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-2 border-on-surface bg-error text-on-primary p-1 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Remove set"><span class="material-symbols-outlined text-[14px]">delete</span></button>
+          </div>
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Day pill — selected / unselected — the action and secondary buttons</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">MON</button>
+              <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">TUE</button>
+            </div>
+          </div>
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Remove assignment — icon button, size-8, close icon</p>
+            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="close"><span class="material-symbols-outlined">close</span></button>
+          </div>
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">ADD EXERCISE — the primary action</p>
+            <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD EXERCISE</button>
+          </div>
+          <div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Modal icon toggle — icon button, size-10 (add / arrow_back)</p>
             <div class="flex gap-4">
-              <button type="button" class="border-4 border-on-surface bg-surface-container-low p-2 font-label-mono text-label-mono uppercase neo-shadow">PAST SESSION</button>
-              <button type="button" class="border-4 border-on-surface bg-surface-container-low p-2 font-label-mono text-label-mono uppercase">CURRENT SESSION</button>
+              <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Create new exercise"><span class="material-symbols-outlined">add</span></button>
+              <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Select existing exercise"><span class="material-symbols-outlined">arrow_back</span></button>
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Remove set — bg-error, size-8, border-b-4</p>
-            <button type="button" class="flex size-8 shrink-0 items-center justify-center border-b-4 border-on-surface bg-error p-1 text-on-primary neo-shadow transition-all active-press" aria-label="Remove set"><span class="material-symbols-outlined text-[14px]">delete</span></button>
-          </div>
-          <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Day pill — selected / unselected</p>
-            <div class="flex gap-2">
-              <button type="button" class="flex-1 min-w-0 border-2 border-on-surface py-3 font-label-bold text-label-bold uppercase transition-colors bg-primary text-on-primary shadow-[2px_2px_0px_0px_rgba(27,29,14,1)] active:shadow-none active:translate-x-[4px] active:translate-y-[4px]">MON</button>
-              <button type="button" class="flex-1 min-w-0 border-2 border-on-surface py-3 font-label-bold text-label-bold uppercase transition-colors bg-surface-container-low text-on-surface hover:bg-surface-variant">TUE</button>
-            </div>
-          </div>
-          <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Remove assignment — bg-primary, close icon</p>
-            <button type="button" class="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"><span class="material-symbols-outlined">close</span></button>
-          </div>
-          <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">ADD EXERCISE — outline, headline-md</p>
-            <button type="button" class="w-full max-w-sm border-4 border-on-surface bg-background py-3 font-headline-md uppercase font-bold text-on-surface transition-all active-press">ADD EXERCISE</button>
-          </div>
-          <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Modal icon toggle — size-10 (add / arrow_back)</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">ASSIGN / ADD — the primary action, disabled at 50% opacity</p>
             <div class="flex gap-4">
-              <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background font-headline-md uppercase font-bold text-on-surface neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all" aria-label="Create new exercise"><span class="material-symbols-outlined">add</span></button>
-              <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background font-headline-md uppercase font-bold text-on-surface neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all" aria-label="Select existing exercise"><span class="material-symbols-outlined">arrow_back</span></button>
+              <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ASSIGN</button>
+              <button type="button" disabled class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD</button>
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">ASSIGN / ADD — bg-primary-container</p>
-            <div class="flex gap-4">
-              <button type="button" class="w-full bg-primary-container text-on-primary-container border-4 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50 transition-all">ASSIGN</button>
-              <button type="button" disabled class="w-full bg-primary-container text-on-primary-container border-4 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50 transition-all">ADD</button>
-            </div>
-          </div>
-          <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Range / granularity pill — selected / unselected</p>
-            <div class="flex gap-2">
-              <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-primary text-on-primary">6M</button>
-              <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">1Y</button>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Range / granularity pill — selected / unselected — the action and secondary buttons, flexed by the row</p>
+            <div class="flex w-full gap-2 [&amp;>button]:flex-1">
+              <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">6M</button>
+              <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">1Y</button>
             </div>
           </div>
         </div>
@@ -208,8 +206,11 @@
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Inputs &amp; Selects</h2>
         <div class="space-y-8">
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Text input — add-user (border-4, bg-surface, label-mono)</p>
-            <input type="text" placeholder="Commander name" maxLength="100" class="w-full border-4 border-on-surface bg-surface px-3 py-2 font-label-mono text-label-mono" />
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Text field — add-user (the same piece as Set Rows' editable mode: border-4, neo-shadow, label + transparent input)</p>
+            <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2">
+              <span class="font-label-mono text-label-mono text-secondary">NAME:</span>
+              <input id="add-user-name-input" type="text" placeholder="Commander name" class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" />
+            </div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Set row — editable mode — the same piece as Set Rows (border-4, neo-shadow, transparent input)</p>
@@ -229,9 +230,9 @@
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Select — plan (border-2, body-lg, custom chevron)</p>
-            <div class="relative">
-              <select class="w-full bg-background border-2 border-on-surface p-md font-body-lg appearance-none focus:border-primary focus:ring-0">
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Select — plan and progress (the one shipped select: border-4, neo-shadow, label-bold, custom chevron)</p>
+            <div class="relative w-full">
+              <select class="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow active-press transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <option>CHOOSE DRILL...</option>
                 <option>Bench Press</option>
                 <option>Squat</option>
@@ -240,18 +241,11 @@
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Select — progress (border-4, hard shadow, label-bold)</p>
-            <div class="relative">
-              <select class="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none">
-                <option>ALL EXERCISES</option>
-                <option>Bench Press</option>
-              </select>
-              <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"><span class="material-symbols-outlined">expand_more</span></div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Text field — new exercise (the same boxed piece as add-user)</p>
+            <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2">
+              <span class="font-label-mono text-label-mono text-secondary">EXERCISE NAME</span>
+              <input type="text" placeholder="Enter exercise name..." class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" />
             </div>
-          </div>
-          <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Text input — new exercise (border-2, body-lg)</p>
-            <input type="text" placeholder="Enter exercise name..." class="w-full bg-background border-2 border-on-surface p-md font-body-lg focus:border-primary focus:ring-0" />
           </div>
         </div>
       </section>
@@ -283,32 +277,39 @@
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Cards</h2>
         <div class="space-y-8">
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Exercise card — today (bg-tertiary-fixed)</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Exercise card — today (Surface, tone fixed)</p>
             <div class="border-4 border-on-surface bg-tertiary-fixed p-6">
               <div class="mb-4 flex items-center justify-between">
                 <div><h2 class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</h2><p class="font-label-mono text-label-mono text-secondary">EXERCISE</p></div>
-                <span class="mr-2 font-headline-md text-headline-md uppercase text-secondary">VIEWING LAST SESSION</span>
               </div>
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Assignment card — plan (left bar alternates primary / secondary)</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Assignment card — plan (Surface tone container; left bar alternates primary / secondary)</p>
             <div class="w-full space-y-3">
-              <div class="w-full bg-surface-container border-4 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden">
-                <div class="absolute top-0 left-0 w-2 h-full bg-primary"></div>
-                <div class="pl-2 flex flex-1 flex-col"><p class="font-label-mono text-label-mono text-on-surface-variant uppercase">EXERCISE</p><h4 class="break-words flex-1 font-headline-md text-headline-md leading-none">Bench Press</h4></div>
-                <button type="button" class="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"><span class="material-symbols-outlined">close</span></button>
+              <div class="relative w-full overflow-hidden">
+                <div class="border-4 border-on-surface bg-surface-container">
+                  <div class="flex justify-between items-start py-3 px-4">
+                    <div class="absolute top-1 bottom-1 left-1 w-2 bg-primary"></div>
+                    <div class="pl-2 flex flex-1 flex-col"><p class="font-label-mono text-label-mono text-on-surface-variant uppercase">EXERCISE</p><h4 class="break-words flex-1 font-headline-md text-headline-md leading-none">Bench Press</h4></div>
+                    <button type="button" class="flex size-8 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="close"><span class="material-symbols-outlined">close</span></button>
+                  </div>
+                </div>
               </div>
-              <div class="w-full bg-surface-container border-4 border-on-surface py-3 px-4 flex justify-between items-start relative overflow-hidden">
-                <div class="absolute top-0 left-0 w-2 h-full bg-secondary"></div>
-                <div class="pl-2 flex flex-1 flex-col"><p class="font-label-mono text-label-mono text-on-surface-variant uppercase">EXERCISE</p><h4 class="break-words flex-1 font-headline-md text-headline-md leading-none">Squat</h4></div>
-                <button type="button" class="shrink-0 bg-primary text-on-primary border-2 border-on-surface p-1 flex items-center justify-center neo-shadow active:shadow-none active:translate-x-[1px] active:translate-y-[1px]"><span class="material-symbols-outlined">close</span></button>
+              <div class="relative w-full overflow-hidden">
+                <div class="border-4 border-on-surface bg-surface-container">
+                  <div class="flex justify-between items-start py-3 px-4">
+                    <div class="absolute top-1 bottom-1 left-1 w-2 bg-secondary"></div>
+                    <div class="pl-2 flex flex-1 flex-col"><p class="font-label-mono text-label-mono text-on-surface-variant uppercase">EXERCISE</p><h4 class="break-words flex-1 font-headline-md text-headline-md leading-none">Squat</h4></div>
+                    <button type="button" class="flex size-8 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="close"><span class="material-symbols-outlined">close</span></button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">History exercise row — clickable (bg-surface-container)</p>
-            <button type="button" class="w-full border-2 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press">
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">History exercise row — clickable (the secondary button)</p>
+            <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
               <div class="flex items-center justify-between">
                 <span class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</span>
                 <div class="flex gap-4">
@@ -333,8 +334,7 @@
       <section>
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Badges &amp; Date Chips</h2>
         <div class="flex flex-wrap items-center gap-6">
-          <div><div class="border-4 border-on-surface bg-primary px-3 py-1"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div><p class="mt-2 font-label-mono text-label-mono uppercase text-secondary">Date badge — session card</p></div>
-          <div><div class="border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow-sm inline-block"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div><p class="mt-2 font-label-mono text-label-mono uppercase text-secondary">Date chip — modal</p></div>
+          <div><div class="inline-block border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div><p class="mt-2 font-label-mono text-label-mono uppercase text-secondary">Date badge — session card and modal (the one Badge piece)</p></div>
         </div>
       </section>
 
@@ -342,8 +342,12 @@
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Empty States</h2>
         <div class="space-y-8">
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Today — no workout scheduled</p>
-            <div class="w-full border-4 border-on-surface bg-surface-container p-6 text-center neo-shadow"><p class="font-body-lg text-body-lg text-on-surface">No workout scheduled. Set up your routine in Profile.</p></div>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Today — no workout scheduled (EmptyState, defaults)</p>
+            <div class="w-full border-4 border-on-surface bg-surface-container p-8 text-center neo-shadow">
+              <span class="material-symbols-outlined mb-4 block text-center text-[64px] opacity-40 grayscale">event_busy</span>
+              <p class="font-label-bold text-label-bold uppercase text-secondary">NO WORKOUT SCHEDULED</p>
+              <p class="mt-2 font-label-mono text-label-mono text-secondary">SET UP YOUR ROUTINE IN MY BATTLE PLAN</p>
+            </div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Plan — no assignments (opacity-40 grayscale)</p>
@@ -361,10 +365,10 @@
             </div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Progress — no data yet</p>
-            <div class="w-full border-4 border-on-surface bg-surface-container-low p-8 text-center shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">
-              <span class="material-symbols-outlined text-[48px] text-on-surface-variant">analytics</span>
-              <p class="mt-2 font-headline-md text-headline-md uppercase text-on-surface-variant">NO DATA YET</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Progress — no data yet (EmptyState, variant tones)</p>
+            <div class="w-full border-4 border-on-surface bg-surface-container-low p-8 text-center neo-shadow">
+              <span class="material-symbols-outlined mb-4 block text-center text-[48px] text-on-surface-variant">analytics</span>
+              <p class="font-headline-md text-headline-md uppercase text-on-surface-variant">NO DATA YET</p>
               <p class="mt-1 font-label-bold text-label-bold text-on-surface-variant">LOG WORKOUTS TO SEE PROGRESSION</p>
             </div>
           </div>
@@ -383,8 +387,8 @@
             <div class="border-2 border-error bg-error-container p-2 text-sm text-error" role="alert">That commander name is already taken</div>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Inline — today card</p>
-            <p class="mt-2 font-label-bold text-label-bold text-error" role="alert">REPS must be a number, or remove the line.</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Inline — today card (the same ErrorState piece)</p>
+            <div class="mt-2 border-2 border-error bg-error-container p-2 text-sm text-error" role="alert">REPS must be a number, or remove the line.</div>
           </div>
         </div>
       </section>
@@ -404,56 +408,71 @@
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Add commander</p>
             <div class="flex items-center justify-center bg-black/50 p-8">
-              <div class="w-full max-w-sm border-4 border-on-surface bg-surface-container-high p-6 neo-shadow">
+              <div class="w-full max-w-sm border-4 border-on-surface bg-background p-6 neo-shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <h3 class="mb-4 font-headline-md text-headline-md font-black uppercase text-on-surface">NEW COMMANDER</h3>
                 <form class="flex flex-col gap-3">
-                  <input type="text" placeholder="Commander name" maxLength="100" class="flex-1 border-2 border-on-surface bg-surface px-3 py-2 font-label-mono text-label-mono" />
-                  <button type="button" class="border-2 border-on-surface bg-primary px-4 py-2 font-label-bold text-label-bold uppercase text-on-primary transition-all active-press disabled:opacity-50">ADD COMMANDER</button>
+                  <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2">
+                    <span class="font-label-mono text-label-mono text-secondary">NAME:</span>
+                    <input type="text" placeholder="Commander name" class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" />
+                  </div>
+                  <button type="submit" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD COMMANDER</button>
                 </form>
-                <button type="button" class="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
+                <div class="mt-3 flex flex-col">
+                  <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">CANCEL</button>
+                </div>
               </div>
             </div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Assign exercise (select mode)</p>
             <div class="flex items-center justify-center bg-black/50 p-8">
-              <div class="w-full max-w-md border-4 border-on-surface bg-surface-container-high p-6 flex flex-col neo-shadow sm:max-w-sm">
+              <div class="w-full max-w-md border-4 border-on-surface bg-surface-container-high p-6 flex flex-col neo-shadow sm:max-w-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <div class="mb-4 flex items-center justify-between">
                   <h3 class="font-headline-md text-headline-md font-black uppercase text-on-surface">ASSIGN EXERCISE</h3>
-                  <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background font-headline-md uppercase font-bold text-on-surface neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all" aria-label="Create new exercise"><span class="material-symbols-outlined">add</span></button>
+                  <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Create new exercise"><span class="material-symbols-outlined">add</span></button>
                 </div>
                 <label class="mb-1 block font-label-bold text-label-bold uppercase">SELECT EXERCISE</label>
-                <div class="relative mb-4">
-                  <select class="w-full bg-background border-2 border-on-surface p-md font-body-lg appearance-none focus:border-primary focus:ring-0"><option>CHOOSE DRILL...</option><option>Deadlift</option></select>
-                  <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"><span class="material-symbols-outlined">expand_more</span></div>
+                <div class="mb-4">
+                  <div class="relative w-full">
+                    <select class="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow active-press transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"><option>CHOOSE DRILL...</option><option>Deadlift</option></select>
+                    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"><span class="material-symbols-outlined">expand_more</span></div>
+                  </div>
                 </div>
-                <button type="button" class="w-full bg-primary-container text-on-primary-container border-2 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50 transition-all">ASSIGN</button>
-                <button type="button" class="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
+                <button type="button" class="w-full border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ASSIGN</button>
+                <div class="mt-3 grid">
+                  <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">CANCEL</button>
+                </div>
               </div>
             </div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">New exercise (create mode)</p>
             <div class="flex items-center justify-center bg-black/50 p-8">
-              <div class="w-full max-w-md border-4 border-on-surface bg-surface-container-high p-6 flex flex-col neo-shadow sm:max-w-sm">
+              <div class="w-full max-w-md border-4 border-on-surface bg-surface-container-high p-6 flex flex-col neo-shadow sm:max-w-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <div class="mb-4 flex items-center justify-between">
                   <h3 class="font-headline-md text-headline-md font-black uppercase text-on-surface">NEW EXERCISE</h3>
-                  <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background font-headline-md uppercase font-bold text-on-surface neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] transition-all" aria-label="Select existing exercise"><span class="material-symbols-outlined">arrow_back</span></button>
+                  <button type="button" class="flex size-10 shrink-0 items-center justify-center border-2 border-on-surface bg-background text-on-surface neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="Select existing exercise"><span class="material-symbols-outlined">arrow_back</span></button>
                 </div>
-                <label class="mb-1 block font-label-bold text-label-bold uppercase">EXERCISE NAME</label>
-                <input type="text" placeholder="Enter exercise name..." class="w-full bg-background border-2 border-on-surface p-md font-body-lg focus:border-primary focus:ring-0 mb-4" />
-                <button type="button" class="w-full bg-primary-container text-on-primary-container border-2 border-on-surface py-md font-headline-md uppercase neo-shadow active:shadow-none active:translate-x-[4px] active:translate-y-[4px] disabled:opacity-50">ADD</button>
-                <button type="button" class="mt-3 w-full border-2 border-on-surface bg-surface px-3 py-2 font-label-bold text-label-bold uppercase text-on-surface hover:bg-surface-container transition-colors">CANCEL</button>
+                <div class="mb-4">
+                  <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2">
+                    <span class="font-label-mono text-label-mono text-secondary">EXERCISE NAME</span>
+                    <input type="text" placeholder="Enter exercise name..." class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" />
+                  </div>
+                </div>
+                <button type="button" class="w-full border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ADD</button>
+                <div class="mt-3 grid">
+                  <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">CANCEL</button>
+                </div>
               </div>
             </div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">History set detail</p>
             <div class="flex items-center justify-center bg-black/50 p-8">
-              <div class="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg">
+              <div class="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <div class="mb-4">
                   <h3 class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</h3>
-                  <div class="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow-sm inline-block"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div>
+                  <div class="mt-1"><div class="inline-block border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div></div>
                 </div>
                 <div class="mb-6 flex flex-col gap-3">
                   <div class="flex items-center gap-3">
@@ -467,22 +486,26 @@
                   <div class="flex-1 text-center"><p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p><p class="font-headline-md text-headline-md font-black text-on-surface">3</p></div>
                   <div class="flex-1 text-center"><p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p><p class="font-headline-md text-headline-md font-black text-on-surface">225</p></div>
                 </div>
-                <button type="button" class="mt-6 w-full border-2 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">CLOSE</button>
+                <div class="mt-6 grid w-full">
+                  <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">CLOSE</button>
+                </div>
               </div>
             </div>
           </div>
           <div>
             <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Progress bar detail</p>
             <div class="flex items-center justify-center bg-black/50 p-8">
-              <div class="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg overflow-y-auto max-h-[90vh]">
+              <div class="w-full max-w-lg border-4 border-on-surface bg-background p-6 neo-shadow-lg overflow-y-auto max-h-[90vh] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
                 <div class="mb-4">
-                  <div class="mt-1 border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow-sm inline-block"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div>
+                  <div class="mt-1"><div class="inline-block border-4 border-on-surface bg-primary px-2 py-0.5 neo-shadow"><span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span></div></div>
                 </div>
                 <div class="mb-6 flex flex-col gap-2">
-                  <div class="border-4 border-on-surface bg-surface-container p-3 neo-shadow">
-                    <div class="font-headline-sm font-black uppercase text-on-surface">Bench Press</div>
-                    <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-label-bold text-label-bold text-on-surface">
-                      <span>3 sets</span><span class="text-secondary">·</span><span>13 reps</span><span class="text-secondary">·</span><span>2,275 vol</span><span class="text-secondary">·</span><span class="ml-auto text-primary">225 max lb</span>
+                  <div class="border-4 border-on-surface bg-surface-container">
+                    <div class="p-3">
+                      <div class="font-headline-sm font-black uppercase text-on-surface">Bench Press</div>
+                      <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-label-bold text-label-bold text-on-surface">
+                        <span>3 sets</span><span class="text-secondary">·</span><span>13 reps</span><span class="text-secondary">·</span><span>2,275 vol</span><span class="text-secondary">·</span><span class="ml-auto text-primary">225 max lb</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -490,7 +513,9 @@
                   <p class="font-label-mono text-label-mono uppercase text-secondary">TOTAL VOLUME</p>
                   <p class="font-headline-md text-headline-md font-black text-primary">4,225</p>
                 </div>
-                <button type="button" class="mt-6 w-full border-2 border-on-surface bg-primary p-3 font-label-bold text-label-bold uppercase text-on-primary neo-shadow transition-all active-press">CLOSE</button>
+                <div class="mt-6 grid w-full">
+                  <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">CLOSE</button>
+                </div>
               </div>
             </div>
           </div>
@@ -516,6 +541,7 @@
           <div class="flex flex-col items-center gap-1 border-2 border-on-surface p-3"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1">show_chart</span><span class="font-label-mono text-label-mono">show_chart (fill)</span></div>
           <div class="flex flex-col items-center gap-1 border-2 border-on-surface p-3"><span class="material-symbols-outlined text-2xl">analytics</span><span class="font-label-mono text-label-mono">analytics</span></div>
           <div class="flex flex-col items-center gap-1 border-2 border-on-surface p-3"><span class="material-symbols-outlined text-2xl">inbox</span><span class="font-label-mono text-label-mono">inbox</span></div>
+          <div class="flex flex-col items-center gap-1 border-2 border-on-surface p-3"><span class="material-symbols-outlined text-2xl">event_busy</span><span class="font-label-mono text-label-mono">event_busy</span></div>
           <div class="flex flex-col items-center gap-1 border-2 border-on-surface p-3"><span class="material-symbols-outlined text-2xl">block</span><span class="font-label-mono text-label-mono">block</span></div>
           <div class="flex flex-col items-center gap-1 border-2 border-on-surface p-3"><span class="material-symbols-outlined text-2xl" style="font-variation-settings: 'FILL' 1">hourglass_top</span><span class="font-label-mono text-label-mono">hourglass_top (fill)</span></div>
         </div>
