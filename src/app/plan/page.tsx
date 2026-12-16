@@ -20,6 +20,7 @@ import Button from '@/components/ui/button'
 import Surface from '@/components/ui/surface'
 import Modal from '@/components/ui/modal'
 import ErrorState from '@/components/ui/error-state'
+import EmptyState from '@/components/ui/empty-state'
 import TextField from '@/components/ui/text-field'
 import SelectField from '@/components/ui/select-field'
 
@@ -313,14 +314,12 @@ export default function PlanPage() {
                   ))}
                 </div>
               ) : (
-                <div className="w-full opacity-40 grayscale border-2 border-on-surface p-xl flex flex-col items-center text-center gap-3">
-                  <span className="material-symbols-outlined text-[64px]">
-                    block
-                  </span>
-                  <p className="font-headline-md text-headline-md uppercase leading-tight">
-                    NO ASSIGNMENTS — DEPLOY EXERCISES TO BEGIN YOUR CAMPAIGN
-                  </p>
-                </div>
+                <EmptyState
+                  id="plan-empty"
+                  icon="block"
+                  headline="NO ASSIGNMENTS — DEPLOY EXERCISES TO BEGIN YOUR CAMPAIGN"
+                  headlineFont="headline-md"
+                />
               )}
             </section>
           )}
