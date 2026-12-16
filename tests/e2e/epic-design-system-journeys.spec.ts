@@ -386,8 +386,10 @@ test('one stored line reads boxed where it can be typed into and underlined wher
   await expect(weightField).toHaveValue('185')
 
   // Boxed: the field sits in a bordered box carrying the hard shadow, because it can be typed into.
+  // The border's weight is the nested one — the field sits inside the exercise card's Surface — so
+  // boxed-versus-underlined is carried by the shadow and by the border's presence, not its weight.
   const box = weightField.locator('xpath=..')
-  await expect(box).toHaveCSS('border-top-width', '4px')
+  await expect(box).toHaveCSS('border-top-width', '2px')
   await expect(box).toHaveCSS('box-shadow', 'rgb(27, 29, 14) 4px 4px 0px 0px')
 
   await travelTo(page, 'HISTORY')
