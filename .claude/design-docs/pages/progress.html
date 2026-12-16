@@ -12,14 +12,18 @@
 </head>
 <body class="bg-background text-on-surface font-body-md">
   <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
-    <button class="absolute left-6 top-1/2 -translate-y-1/2 flex items-center gap-2 active:scale-95" id="header-nav-btn">
-      <span class="material-symbols-outlined text-primary">menu</span>
-    </button>
+    <div class="absolute left-6 top-1/2 -translate-y-1/2">
+      <button type="button" id="header-nav-btn" class="border-2 border-on-surface bg-background text-on-surface flex shrink-0 items-center justify-center size-10 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span class="material-symbols-outlined text-primary">menu</span>
+      </button>
+    </div>
     <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
-    <a href="../index.html" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
-      <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
-      <span class="material-symbols-outlined text-primary">account_circle</span>
-    </a>
+    <div class="absolute right-6 top-1/2 -translate-y-1/2">
+      <a href="../index.html" class="flex items-center gap-2 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
+        <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
+        <span class="material-symbols-outlined text-primary">account_circle</span>
+      </a>
+    </div>
   </header>
 
   <main id="progress-page" class="mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-[24px] pb-[24px]">
@@ -29,12 +33,12 @@
 
     <div id="progress-exercise-selector" class="mt-md w-full space-y-4">
       <label class="font-label-bold text-label-bold uppercase block text-on-surface">SELECT EXERCISE</label>
-      <div class="relative">
-        <select class="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none">
-          <option>ALL EXERCISES</option>
-          <option>Bench Press</option>
-          <option>Squat</option>
-          <option>Deadlift</option>
+      <div class="relative w-full">
+        <select class="w-full appearance-none border-4 border-on-surface bg-background py-3 pl-4 pr-12 font-label-bold text-label-bold uppercase text-on-surface neo-shadow active-press transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <option value="">ALL EXERCISES</option>
+          <option value="1">Bench Press</option>
+          <option value="2">Squat</option>
+          <option value="3">Deadlift</option>
         </select>
         <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
           <span class="material-symbols-outlined">expand_more</span>
@@ -42,16 +46,16 @@
       </div>
     </div>
 
-    <div id="progress-range-pills" class="mt-4 flex w-full gap-2">
-      <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-primary text-on-primary">6M</button>
-      <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">1Y</button>
-      <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">ALL</button>
+    <div id="progress-range-pills" class="mt-4 flex w-full gap-2 [&amp;&gt;button]:flex-1">
+      <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">6M</button>
+      <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">1Y</button>
+      <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">ALL</button>
     </div>
 
-    <div id="progress-granularity-pills" class="mt-2 flex w-full gap-2">
-      <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">session</button>
-      <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-background text-on-surface shadow-[4px_4px_0px_0px_rgba(27,29,14,1)]">week</button>
-      <button type="button" class="flex-1 border-4 border-on-surface py-2 font-label-bold text-label-bold uppercase transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none bg-primary text-on-primary">month</button>
+    <div id="progress-granularity-pills" class="mt-2 flex w-full gap-2 [&amp;&gt;button]:flex-1">
+      <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">session</button>
+      <button type="button" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">week</button>
+      <button type="button" class="border-4 border-on-surface bg-primary text-on-primary font-label-bold text-label-bold uppercase p-3 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">month</button>
     </div>
 
     <section id="progress-bar-chart" class="mt-6 w-full">
@@ -60,39 +64,49 @@
         <h3 class="font-headline-md text-headline-md uppercase">VOLUME BY MONTH</h3>
       </div>
 
-      <div class="mt-4 flex w-full">
-        <div class="flex h-[260px] flex-col justify-between pr-2 text-right font-label-mono text-label-mono text-secondary">
-          <span>25k</span><span>20k</span><span>15k</span><span>10k</span><span>5k</span><span>0</span>
-        </div>
-        <div class="flex-1">
-          <div class="relative h-[260px] w-full border-b-2 border-l-2 border-on-surface/30">
-            <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
-              <div class="border-t border-dashed border-on-surface/15"></div>
-              <div class="border-t border-dashed border-on-surface/15"></div>
-              <div class="border-t border-dashed border-on-surface/15"></div>
-              <div class="border-t border-dashed border-on-surface/15"></div>
-              <div class="border-t border-dashed border-on-surface/15"></div>
-            </div>
-            <div class="absolute inset-0 flex items-end gap-2 px-3">
-              <div class="flex-1 bg-[#a20000]" style="height:48%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:58%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:55%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:72%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:66%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:84%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:78%; border-radius:4px 4px 0 0;"></div>
-              <div class="flex-1 bg-[#a20000]" style="height:92%; border-radius:4px 4px 0 0;"></div>
-            </div>
+      <div class="mt-4 h-[300px] w-full">
+        <div class="flex h-full w-full">
+          <div class="flex w-[60px] flex-col justify-between pr-2 text-right font-body-md text-[12px]" style="height:240px; color:#666">
+            <span>25k</span><span>20k</span><span>15k</span><span>10k</span><span>5k</span><span>0</span>
           </div>
-          <div class="mt-1 flex gap-2 px-3">
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">MAY</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">JUN</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">JUL</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">AUG</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">SEP</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">OCT</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">NOV</span>
-            <span class="flex-1 text-center font-label-mono text-label-mono text-secondary">DEC</span>
+          <div class="flex flex-1 flex-col">
+            <div class="relative h-[240px] w-full">
+              <div class="absolute inset-0 flex flex-col justify-between">
+                <div style="border-top:1px dashed rgba(27,29,14,0.2)"></div>
+                <div style="border-top:1px dashed rgba(27,29,14,0.2)"></div>
+                <div style="border-top:1px dashed rgba(27,29,14,0.2)"></div>
+                <div style="border-top:1px dashed rgba(27,29,14,0.2)"></div>
+                <div style="border-top:1px dashed rgba(27,29,14,0.2)"></div>
+                <div style="border-top:1px dashed rgba(27,29,14,0.2)"></div>
+              </div>
+              <div class="absolute inset-0 flex">
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+                <div class="relative flex-1"><div class="absolute inset-y-0 left-1/2" style="border-left:1px dashed rgba(27,29,14,0.2)"></div></div>
+              </div>
+              <div class="absolute inset-0 flex items-end gap-2 px-3">
+                <div class="flex-1 bg-primary" style="height:42%"></div>
+                <div class="flex-1 bg-primary" style="height:55%"></div>
+                <div class="flex-1 bg-primary" style="height:48%"></div>
+                <div class="flex-1 bg-primary" style="height:66%"></div>
+                <div class="flex-1 bg-primary" style="height:72%"></div>
+                <div class="flex-1 bg-primary" style="height:61%"></div>
+                <div class="flex-1 bg-primary" style="height:88%"></div>
+              </div>
+            </div>
+            <div class="flex h-[60px] w-full">
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Jun 22</span></div>
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Jul 1</span></div>
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Aug 3</span></div>
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Sep 1</span></div>
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Oct 1</span></div>
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Nov 2</span></div>
+              <div class="relative flex-1"><span class="absolute right-1/2 top-1 origin-top-right -rotate-45 whitespace-nowrap font-body-md text-[12px]" style="color:#666">Dec 1</span></div>
+            </div>
           </div>
         </div>
       </div>
