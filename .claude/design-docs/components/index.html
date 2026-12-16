@@ -180,7 +180,7 @@
             <input type="text" placeholder="Commander name" maxLength="100" class="w-full border-4 border-on-surface bg-surface px-3 py-2 font-label-mono text-label-mono" />
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Set field — SET / LB / REPS (border-4, neo-shadow, transparent input)</p>
+            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Set row — editable mode — the same piece as Set Rows (border-4, neo-shadow, transparent input)</p>
             <div class="flex flex-wrap items-center gap-3">
               <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2 gap-2">
                 <span class="font-label-mono text-label-mono text-secondary">SET:</span>
@@ -226,22 +226,23 @@
 
       <section>
         <h2 class="mb-6 border-b-4 border-on-surface pb-2 font-headline-lg text-headline-lg font-black uppercase">Set Rows</h2>
+        <p class="mb-6 font-body-lg text-body-lg text-on-surface">One piece, two modes: boxed when the fields can be typed into, underlined when they cannot.</p>
         <div class="space-y-8">
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">Past session line — read-only (bg-background, border-4)</p>
-            <div class="flex items-center gap-3">
-              <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background p-2 gap-2"><span class="font-label-mono text-label-mono text-secondary">SET:</span><span class="font-body-md text-body-md text-on-surface">01</span></div>
-              <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background p-2 gap-2"><span class="font-label-mono text-label-mono text-secondary">LB:</span><span class="font-body-md text-body-md text-on-surface">225</span></div>
-              <div class="flex flex-1 flex-row items-center border-4 border-on-surface bg-background p-2 gap-2"><span class="font-label-mono text-label-mono text-secondary">REPS:</span><span class="font-body-md text-body-md text-on-surface">5</span></div>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2"><span class="font-label-mono text-label-mono text-secondary">SET:</span><input type="text" inputmode="decimal" value="1" placeholder="0" class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" /></div>
+              <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2"><span class="font-label-mono text-label-mono text-secondary">LB:</span><input type="text" inputmode="decimal" value="135" placeholder="0" class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" /></div>
+              <div class="flex flex-1 flex-row items-center gap-2 border-4 border-on-surface bg-background neo-shadow focus-within:[box-shadow:none] p-2"><span class="font-label-mono text-label-mono text-secondary">REPS:</span><input type="text" inputmode="decimal" value="5" placeholder="0" class="w-full bg-transparent appearance-none [-moz-appearance:textfield] [-webkit-appearance:none] font-body-md text-body-md text-on-surface outline-none" /></div>
             </div>
+            <p class="mt-2 font-label-mono text-label-mono uppercase text-secondary">Set row — editable mode — boxed (border-4, neo-shadow)</p>
           </div>
           <div>
-            <p class="mb-2 font-label-mono text-label-mono uppercase text-secondary">History modal set line — border-b-4 primary</p>
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <div class="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"><span class="font-label-mono text-label-mono text-secondary">SET:</span><span class="font-body-md text-body-md text-on-surface">1</span></div>
               <div class="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"><span class="font-label-mono text-label-mono text-secondary">LB:</span><span class="font-body-md text-body-md text-on-surface">225</span></div>
               <div class="flex min-w-[80px] flex-1 items-center border-b-4 border-primary pb-2 pt-1"><span class="font-label-mono text-label-mono text-secondary">REPS:</span><span class="font-body-md text-body-md text-on-surface">5</span></div>
             </div>
+            <p class="mt-2 font-label-mono text-label-mono uppercase text-secondary">Set row — read-only mode — underlined (border-b-4, primary)</p>
           </div>
         </div>
       </section>
