@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 
 import { jsDayToAppIndex } from '@/shared/utils/date'
 
@@ -221,4 +221,202 @@ test('/progress — the bar modal panel computes eight pixels and its date chip 
 
   await expect(modal.locator(':scope > div')).toHaveCSS('box-shadow', SHADOW_8PX)
   await expect(modal.locator('.neo-shadow.inline-block')).toHaveCSS('box-shadow', SHADOW_4PX)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Decision 6 — the border weight is a property of place, not of variant.
+//
+// The rule as the decision states it: a surface carries the heavier weight, and every control nested
+// inside that surface — or inside a modal panel — carries a lighter one. Until now nothing read a
+// border width off a screen, so the whole rule was enforced by a paragraph of prose in globals.css.
+//
+// These tests read the computed `border-top-width` the browser resolved, off the surface and off
+// each control nested inside it, in the same run. Never a class name, never a source string, never
+// the comment. The comparison is against the surface's own measured width rather than a pinned pair
+// of literals, so the proof holds whichever mechanism the markup uses to pick a weight.
+// ─────────────────────────────────────────────────────────────────────────────
+
+interface NestedControl {
+  readonly name: string
+  readonly locator: Locator
+}
+
+// Several pieces put their `data-id` on an inner node while the border the rule governs sits on the
+// element wrapping it — a TextField's frame around its input, a stat box around its three figures.
+// The bordered element is therefore reached as the data-id node's parent.
+function borderedParent(locator: Locator): Locator {
+  return locator.locator('xpath=..')
+}
+
+// The date chip is a Badge, and no Badge call site passes the `id` the piece accepts, so the chip is
+// reached by the shape of the label it renders — a three-letter day, a two-digit day, a three-letter
+// month and a year — rather than by an identifier the frontend never gave it.
+const DATE_CHIP_LABEL = /^\w{3}, \d{2} \w{3} \d{4}$/
+
+function computedBorderTopWidth(locator: Locator): Promise<number> {
+  return locator.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).borderTopWidth),
+  )
+}
+
+async function expectEveryNestedControlLighterThan(
+  surface: Locator,
+  controls: readonly NestedControl[],
+): Promise<void> {
+  await expect(surface, 'the surface under test never rendered').toBeVisible()
+
+  const surfaceWidth = await computedBorderTopWidth(surface)
+  expect(
+    surfaceWidth,
+    'the surface under test carries no border of its own to be heavier than',
+  ).toBeGreaterThan(0)
+
+  for (const { name, locator } of controls) {
+    await expect(locator, `${name} never rendered`).toBeVisible()
+    await expect
+      .poll(() => computedBorderTopWidth(locator), {
+        message: `${name} kept the surface's border weight`,
+      })
+      .toBeLessThan(surfaceWidth)
+  }
+}
+
+test('/today — every control inside the exercise card computes a lighter border than the card', async ({
+  page,
+}) => {
+  const exerciseId = seedExerciseScheduledToday(
+    'Bench Press',
+    jsDayToAppIndex(new Date().getDay()),
+  )
+
+  await openScreen(page, 'WORKOUT')
+
+  const card = page.locator(`[data-id="exercise-card-${exerciseId}"]`)
+  await expect(card).toBeVisible()
+
+  // The card opens on one blank set row, so the row's fields and its remove button are already on
+  // screen beside the ADD A SET button.
+  await expect(page.locator(`[data-id^="set-weight-${exerciseId}-"]`)).toBeVisible()
+
+  // A weight typed with the reps left blank is the one refusal the card owns on its own: the draft
+  // is saveable but incomplete, so the debounce lands and the card renders its ErrorState.
+  await page.locator(`[data-id^="set-weight-${exerciseId}-"]`).fill('135')
+
+  const errorBanner = page.locator(`[data-id="card-error-${exerciseId}"]`)
+  await expect(errorBanner).toBeVisible()
+
+  await expectEveryNestedControlLighterThan(card, [
+    { name: 'the ADD A SET button', locator: page.locator(`[data-id="add-set-${exerciseId}"]`) },
+    {
+      name: 'the SET field',
+      locator: borderedParent(page.locator(`[data-id^="set-count-${exerciseId}-"]`)),
+    },
+    {
+      name: 'the LB field',
+      locator: borderedParent(page.locator(`[data-id^="set-weight-${exerciseId}-"]`)),
+    },
+    {
+      name: 'the REPS field',
+      locator: borderedParent(page.locator(`[data-id^="set-reps-${exerciseId}-"]`)),
+    },
+    {
+      name: 'the remove-set button',
+      locator: page.locator(`[data-id^="remove-set-${exerciseId}-"]`),
+    },
+    { name: 'the card error banner', locator: errorBanner },
+  ])
+})
+
+test('/history — the session card nests its row, its date chip and its three stat boxes lighter than itself', async ({
+  page,
+}) => {
+  const bench = seedExerciseScheduledToday('Bench Press', jsDayToAppIndex(new Date().getDay()))
+  const date = todayISO()
+  seedSession(bench, date, [{ weight: 135, reps: 5 }])
+
+  await openScreen(page, 'HISTORY')
+  await expect(page.locator('#history-page')).toBeVisible()
+
+  const card = page.locator(`#history-date-${date}`).locator(':scope > div')
+  await expect(card).toBeVisible()
+
+  await expectEveryNestedControlLighterThan(card, [
+    { name: 'the exercise row', locator: page.locator('[id^="history-exercise-btn-"]') },
+    { name: 'the date chip', locator: borderedParent(card.getByText(DATE_CHIP_LABEL)) },
+    {
+      name: 'the VOLUME stat box',
+      locator: borderedParent(page.locator('[data-id="history-total-volume"]')),
+    },
+    {
+      name: 'the SETS stat box',
+      locator: borderedParent(page.locator('[data-id="history-total-sets"]')),
+    },
+    {
+      name: 'the REPS stat box',
+      locator: borderedParent(page.locator('[data-id="history-total-reps"]')),
+    },
+  ])
+})
+
+test('/history — the set detail modal panel nests its CLOSE button and its date chip lighter than itself', async ({
+  page,
+}) => {
+  const bench = seedExerciseScheduledToday('Bench Press', jsDayToAppIndex(new Date().getDay()))
+  const date = todayISO()
+  seedSession(bench, date, [{ weight: 135, reps: 5 }])
+
+  await openScreen(page, 'HISTORY')
+  await expect(page.locator('#history-page')).toBeVisible()
+
+  await page.locator('[id^="history-exercise-btn-"]').filter({ hasText: 'Bench Press' }).click()
+
+  const modal = page.locator('#history-set-detail-modal')
+  await expect(modal).toBeVisible()
+
+  const panel = modal.locator(':scope > div')
+
+  await expectEveryNestedControlLighterThan(panel, [
+    { name: 'the CLOSE button', locator: panel.getByRole('button', { name: 'CLOSE' }) },
+    { name: 'the date chip', locator: borderedParent(panel.getByText(DATE_CHIP_LABEL)) },
+  ])
+})
+
+test('/plan — the assignment card nests its remove button lighter than itself', async ({ page }) => {
+  seedExerciseScheduledToday('Bench Press', jsDayToAppIndex(new Date().getDay()))
+
+  await openScreen(page, 'PLAN')
+  await expect(page.locator('#plan-page')).toBeVisible()
+
+  // The card wrapper holds an accent bar beside the Surface; the Surface is the one carrying the
+  // exercise name.
+  const card = page.locator('[id^="assignment-card-"] > div').filter({ hasText: 'Bench Press' })
+  await expect(card).toHaveCount(1)
+
+  await expectEveryNestedControlLighterThan(card, [
+    { name: 'the remove button', locator: card.getByRole('button', { name: 'close' }) },
+  ])
+})
+
+test('/plan — the assign modal panel nests its controls lighter than itself', async ({ page }) => {
+  // An exercise with no routine row is the one the modal can offer: with none available the page
+  // opens the modal in its create-new mode instead of the assign mode this proof is about.
+  db.prepare('INSERT INTO exercises (name, user_id) VALUES (?, ?)').run('Deadlift', BRUNO)
+
+  await openScreen(page, 'PLAN')
+  await expect(page.locator('#plan-page')).toBeVisible()
+
+  await page.getByRole('button', { name: 'ADD EXERCISE' }).click()
+
+  const panel = page.locator('#add-existing-exercise-modal')
+  await expect(panel).toBeVisible()
+
+  await expectEveryNestedControlLighterThan(panel, [
+    {
+      name: 'the new-exercise icon button',
+      locator: panel.getByRole('button', { name: 'Create new exercise' }),
+    },
+    { name: 'the exercise select', locator: panel.getByRole('combobox') },
+    { name: 'the ASSIGN button', locator: panel.getByRole('button', { name: 'ASSIGN' }) },
+    { name: 'the CANCEL button', locator: panel.getByRole('button', { name: 'CANCEL' }) },
+  ])
 })
