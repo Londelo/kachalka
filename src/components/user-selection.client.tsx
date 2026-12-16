@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import AddUserModal from '@/components/add-user-modal'
+import Button from '@/components/ui/button'
 
 interface UserSelectionClientProps {
   initialUsers: { id: { value: number }; name: string }[]
@@ -43,13 +44,13 @@ export default function UserSelectionClient({
             onSelect={() => handleSelect(user.id.value)}
           />
         ))}
-        <button
-          type="button"
+        <Button
+          variant="action"
           onClick={() => setShowAddModal(true)}
-          className="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-red-500 py-8 text-3xl font-black uppercase text-background transition-all neo-shadow active-press hover:bg-red-600"
+          id="add-user-button"
         >
           Add User
-        </button>
+        </Button>
       </div>
 
       <AddUserModal open={showAddModal} onClose={() => setShowAddModal(false)} onCreated={handleCreated} />
@@ -64,13 +65,9 @@ interface UserCardProps {
 
 function UserCard({ user, onSelect }: UserCardProps) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className="group flex w-full cursor-pointer items-center justify-center border-4 border-on-surface bg-surface-container-high py-8 text-3xl font-black uppercase text-on-surface transition-all neo-shadow active-press"
-    >
+    <Button variant="secondary" onClick={onSelect} id={`user-card-${user.id.value}`}>
       {user.name}
-    </button>
+    </Button>
   )
 }
 

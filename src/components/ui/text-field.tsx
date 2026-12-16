@@ -10,6 +10,8 @@ export interface TextFieldProps {
   errorId?: string
   id?: string
   autoFocus?: boolean
+  inputId?: string
+  dataId?: string
 }
 
 export default function TextField({
@@ -24,6 +26,8 @@ export default function TextField({
   errorId,
   id,
   autoFocus = false,
+  inputId,
+  dataId,
 }: TextFieldProps) {
   return (
     <div
@@ -32,12 +36,14 @@ export default function TextField({
     >
       <span className="font-label-mono text-label-mono text-secondary">{label}</span>
       <input
+        id={inputId}
         type="text"
         inputMode={inputMode}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         disabled={disabled}
+        data-id={dataId}
         aria-label={ariaLabel}
         autoFocus={autoFocus}
         {...(invalid ? { 'aria-invalid': 'true' as const } : {})}

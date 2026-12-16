@@ -191,7 +191,7 @@ test('/progress — the exercise select and an unselected range pill both comput
   await expect(selector).toHaveCSS('box-shadow', SHADOW_4PX)
 
   // 6M is the range the page opens on, so the pills left of it are the unselected ones.
-  const unselectedPill = page.locator('#progress-range-pills button.bg-background').first()
+  const unselectedPill = page.locator('#progress-range-pills button.bg-surface').first()
   await expect(unselectedPill).toBeVisible()
   await expect(unselectedPill).toHaveCSS('box-shadow', SHADOW_4PX)
 })
