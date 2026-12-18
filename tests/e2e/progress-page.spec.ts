@@ -718,3 +718,53 @@ test('grand total equals the sum of the per-exercise breakdown volumes', async (
   await expect(modal.locator('[data-id="progress-total-volume"]')).toHaveText('3,025')
 })
 
+
+// The palette is the source of truth for the action red: the rebuilt bar takes it through
+// text-primary + currentColor instead of a hex literal, so the computed fill of a rendered
+// bar must equal the palette's primary colour — resolved from tailwind.config.js here, not
+// a second hardcoded copy of the hex.
+const tailwindConfig = require('../../tailwind.config.js') as {
+  theme: { extend: { colors: { primary: string } } }
+}
+
+function hexToRgb(hex: string): string {
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return `rgb(${r}, ${g}, ${b})`
+}
+
+test('bar fill resolves to the palette action red', async ({ page }) => {
+  const exerciseId = createExercises(['Bench Press'])[0]
+  createWorkoutLog(exerciseId, daysAgo(2), [{ id: 's1', reps: 5, weight: 135, count: 3 }])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/progress`)
+  await expect(page.getByRole('heading', { name: 'FORCE PROGRESSION' })).toBeVisible({ timeout: 10000 })
+
+  const bar = page.locator('[id="progress-bar-chart"] .recharts-bar-rectangle path').first()
+  await expect(bar).toBeVisible()
+  await expect(bar).toHaveCSS('fill', hexToRgb(tailwindConfig.theme.extend.colors.primary))
+})
+
+// Computed border-radius on an SVG bar reads 0px whether or not the corners are actually
+// square, so it proves nothing. The genuine discriminator is the path geometry: a square
+// bar's d is M/h/v/h/Z with no arc commands, and any rounded corner would put an 'A' arc
+// into the path. This fails on rounded bars.
+test('bar path draws square corners with no arc segments', async ({ page }) => {
+  const exerciseId = createExercises(['Bench Press'])[0]
+  createWorkoutLog(exerciseId, daysAgo(2), [{ id: 's1', reps: 5, weight: 135, count: 3 }])
+
+  await loginAsBruno(page)
+  await page.goto(`${BASE_URL}/progress`)
+  await expect(page.getByRole('heading', { name: 'FORCE PROGRESSION' })).toBeVisible({ timeout: 10000 })
+
+  const bar = page.locator('[id="progress-bar-chart"] .recharts-bar-rectangle path').first()
+  await expect(bar).toBeVisible()
+
+  const d = await bar.getAttribute('d')
+  expect(d).toBeTruthy()
+  expect(d).not.toContain('A')
+  expect(d).toMatch(/^M/)
+  expect(d).toMatch(/Z$/)
+})

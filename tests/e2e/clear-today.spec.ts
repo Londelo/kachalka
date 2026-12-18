@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from '@playwright/test'
+import { test, expect, type APIResponse, type Locator, type Page, type Route } from '@playwright/test'
 
 import { jsDayToAppIndex } from '@/shared/utils/date'
 
@@ -500,11 +500,30 @@ test('a day with nothing scheduled shows the empty panel and no CLEAR TODAY butt
 
   await openTodaysBattle(page)
 
-  await expect(
-    page.getByText('No workout scheduled. Set up your routine in Profile.'),
-  ).toBeVisible()
+  await expect(page.getByText('NO WORKOUT SCHEDULED')).toBeVisible()
+  await expect(page.getByText('SET UP YOUR ROUTINE IN MY BATTLE PLAN')).toBeVisible()
   await expect(page.locator('[data-id^="exercise-card-"]')).toHaveCount(0)
   await expect(page.locator('[data-id="clear-today-button"]')).toHaveCount(0)
+})
+
+test('the empty day’s block names My Battle Plan and its link lands on that screen', async ({
+  page,
+}) => {
+  readClock()
+
+  await openTodaysBattle(page)
+
+  await expect(page.getByText('NO WORKOUT SCHEDULED')).toBeVisible()
+  await expect(page.getByText('SET UP YOUR ROUTINE IN MY BATTLE PLAN')).toBeVisible()
+  await expect(page.locator('[data-id^="exercise-card-"]')).toHaveCount(0)
+  await expect(page.locator('[data-id="clear-today-button"]')).toHaveCount(0)
+
+  // The whole block is the link — the copy is not decoration beside a route, it
+  // is the way there.
+  await page.getByText('SET UP YOUR ROUTINE IN MY BATTLE PLAN').click()
+
+  await expect(page).toHaveURL(/\/plan$/)
+  await expect(page.getByRole('heading', { name: 'MY BATTLE PLAN' })).toBeVisible()
 })
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -582,4 +601,94 @@ test('when the store refuses the delete, the error surfaces on the page, the car
     'Cleared 1 session for today.',
   )
   expect(sessionsFor(BRUNO, clock.today), 'the retry cleared the day').toBe(0)
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 11. The button is unavailable while the clear is in flight
+//
+// The in-flight window is only observable from the test side by holding the
+// response: route.fetch() lets the real server do the delete, and the page keeps
+// waiting because the answer has not been handed back. Nothing inside the feature
+// is stubbed — the request, the use case and the store all run for real, and the
+// held response is the store's own answer, delivered late.
+//
+// The call is told apart from its neighbours by its argument list, the same way
+// today-counted-entry.spec.ts tells the saves apart: clearTodayAction is the only
+// POST to /today whose second argument is the date string — getTodayExercisesAction
+// sends a weekday number there, the saves send four arguments, the pre-fill one.
+// ─────────────────────────────────────────────────────────────────────────────
+
+test('CLEAR TODAY is disabled and marked busy while the clear is in flight, and lands with the announcement when the answer arrives', async ({
+  page,
+}) => {
+  const clock = readClock()
+  const bench = seedExerciseScheduledToday(BRUNO, 'Bench Press', clock.weekday)
+  seedSession(BRUNO, bench, clock.today, [{ weight: 100, reps: 5, count: 3 }])
+
+  await openTodaysBattle(page)
+  await expectCardLines(page, bench, [{ weight: '100', reps: '5', count: '3' }])
+
+  const origin = new URL(BASE_URL).origin
+  const matcher = (url: URL) => url.origin === origin && url.pathname === '/today'
+
+  let held: { route: Route; response: APIResponse } | null = null
+  // Read through a function: the assignment happens inside the route handler's
+  // closure, and a direct read would be control-flow-narrowed to the initializer.
+  const heldClear = (): { route: Route; response: APIResponse } | null => held
+
+  const handler = async (route: Route): Promise<void> => {
+    const request = route.request()
+    if (request.method() !== 'POST') {
+      await route.continue()
+      return
+    }
+
+    let args: unknown = null
+    try {
+      args = JSON.parse(request.postData() ?? 'null')
+    } catch {
+      args = null
+    }
+
+    const isClear =
+      Array.isArray(args) && args.length === 2 && typeof args[1] === 'string'
+    if (!isClear) {
+      await route.continue()
+      return
+    }
+
+    // The server has now done the delete; the page has not heard about it.
+    held = { route, response: await route.fetch() }
+  }
+
+  await page.route(matcher, handler)
+  try {
+    await pressClearToday(page)
+
+    await expect
+      .poll(() => heldClear() !== null, { message: 'the clear request never left the page' })
+      .toBe(true)
+
+    const hold = heldClear()
+    if (hold === null) throw new Error('the held clear must exist for the release below')
+
+    await expect(clearButton(page)).toBeDisabled()
+    await expect(clearButton(page)).toHaveAttribute('aria-disabled', 'true')
+    await expect(clearButton(page)).toHaveAttribute('aria-busy', 'true')
+
+    // The cards keep their rows for the whole window — the clear only lands on
+    // screen when the answer does.
+    await expectCardLines(page, bench, [{ weight: '100', reps: '5', count: '3' }])
+
+    await hold.route.fulfill({ response: hold.response })
+
+    await expect(page.locator('[data-id="clear-today-announcement"]')).toHaveText(
+      'Cleared 1 session for today.',
+    )
+    await expectCardLines(page, bench, [])
+    await expect(clearButton(page)).toBeEnabled()
+    expect(sessionsFor(BRUNO, clock.today), 'the in-flight clear deleted the day').toBe(0)
+  } finally {
+    await page.unroute(matcher, handler)
+  }
 })

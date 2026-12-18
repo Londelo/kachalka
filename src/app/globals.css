@@ -10,11 +10,15 @@
   font-variation-settings: 'FILL' 0, 'wght' 700, 'GRAD' 0, 'opsz' 48;
 }
 
-.neo-shadow {
-  box-shadow: 4px 4px 0px 0px rgba(27, 29, 14, 1);
-}
+/* Border-weight rule: border-4 for a surface; border-2 for a control nested
+   inside one. With no elevation in this system, border weight is the only
+   hierarchy signal. The screens converge on this rule as they are rebuilt;
+   today's markup does not yet follow it everywhere. */
 
-.neo-shadow-sm {
+/* neo-shadow: the standard 4px shadow. neo-shadow-lg: the 8px step-up for
+   modal panels. active-press: the one press behaviour — 2px travel, shadow
+   zeroed. */
+.neo-shadow {
   box-shadow: 4px 4px 0px 0px rgba(27, 29, 14, 1);
 }
 

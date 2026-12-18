@@ -12,14 +12,18 @@
 </head>
 <body class="bg-background text-on-surface font-body-md">
   <header class="fixed left-0 top-0 z-50 relative h-14 w-full border-b-4 border-on-surface bg-background px-6" id="app-header">
-    <button class="absolute left-6 top-1/2 -translate-y-1/2 flex items-center gap-2 active:scale-95" id="header-nav-btn">
-      <span class="material-symbols-outlined text-primary">menu</span>
-    </button>
+    <div class="absolute left-6 top-1/2 -translate-y-1/2">
+      <button type="button" id="header-nav-btn" class="border-2 border-on-surface bg-background text-on-surface flex shrink-0 items-center justify-center size-10 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span class="material-symbols-outlined text-primary">menu</span>
+      </button>
+    </div>
     <h1 class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-headline-lg text-headline-lg font-black uppercase tracking-tighter text-center text-primary">Kachalka</h1>
-    <a href="../index.html" class="absolute right-6 top-1/2 -translate-y-1/2 transition-all active:scale-95 flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
-      <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
-      <span class="material-symbols-outlined text-primary">account_circle</span>
-    </a>
+    <div class="absolute right-6 top-1/2 -translate-y-1/2">
+      <a href="../index.html" class="flex items-center gap-2 transition-all active-press focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" id="header-account-link" aria-label="Commander Bruno — change commander">
+        <span data-id="header-commander-name" class="truncate max-w-[min(calc(50vw-10rem),12rem)] min-w-0 font-label-bold text-label-bold text-primary">Bruno</span>
+        <span class="material-symbols-outlined text-primary">account_circle</span>
+      </a>
+    </div>
   </header>
 
   <main id="history-page" class="mx-auto flex w-full max-w-4xl flex-col items-center px-6 pt-[24px] pb-[24px]">
@@ -30,116 +34,124 @@
     </section>
 
     <section id="history-date-2026-12-11" class="mb-8 w-full">
-      <div id="history-log-list-2026-12-11" class="border-4 border-on-surface bg-tertiary-fixed p-5">
-        <div class="mb-4 border-4 border-on-surface bg-primary px-3 py-1">
-          <span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span>
-        </div>
+      <div class="border-4 border-on-surface bg-tertiary-fixed">
+        <div id="history-log-list-2026-12-11" class="p-5">
+          <div class="mb-4">
+            <div class="inline-block border-2 border-on-surface bg-primary px-2 py-0.5 neo-shadow">
+              <span class="font-label-bold text-label-bold uppercase text-on-primary">FRI, 11 DEC 2026</span>
+            </div>
+          </div>
 
-        <div class="flex flex-col gap-3">
-          <button type="button" id="history-exercise-btn-1" class="w-full border-4 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press">
-            <div class="flex items-center justify-between">
-              <span class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</span>
-              <div class="flex gap-4">
-                <div class="text-right">
-                  <p data-id="history-exercise-sets-1" class="font-label-mono text-label-mono text-secondary">3</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
-                </div>
-                <div class="text-right">
-                  <p data-id="history-exercise-reps-1" class="font-label-mono text-label-mono text-secondary">13</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">REPS</p>
-                </div>
-                <div class="text-right">
-                  <p data-id="history-exercise-max-weight-1" class="font-label-mono text-label-mono text-secondary">225</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+          <div class="flex flex-col gap-3">
+            <button type="button" id="history-exercise-btn-1" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="flex items-center justify-between">
+                <span class="font-headline-md text-headline-md uppercase text-on-surface">Bench Press</span>
+                <div class="flex gap-4">
+                  <div class="text-right">
+                    <p data-id="history-exercise-sets-1" class="font-label-mono text-label-mono text-secondary">3</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
+                  </div>
+                  <div class="text-right">
+                    <p data-id="history-exercise-reps-1" class="font-label-mono text-label-mono text-secondary">13</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">REPS</p>
+                  </div>
+                  <div class="text-right">
+                    <p data-id="history-exercise-max-weight-1" class="font-label-mono text-label-mono text-secondary">225</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </button>
+            </button>
 
-          <button type="button" id="history-exercise-btn-2" class="w-full border-4 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press">
-            <div class="flex items-center justify-between">
-              <span class="font-headline-md text-headline-md uppercase text-on-surface">Squat</span>
-              <div class="flex gap-4">
-                <div class="text-right">
-                  <p data-id="history-exercise-sets-2" class="font-label-mono text-label-mono text-secondary">2</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
-                </div>
-                <div class="text-right">
-                  <p data-id="history-exercise-reps-2" class="font-label-mono text-label-mono text-secondary">8</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">REPS</p>
-                </div>
-                <div class="text-right">
-                  <p data-id="history-exercise-max-weight-2" class="font-label-mono text-label-mono text-secondary">275</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+            <button type="button" id="history-exercise-btn-2" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="flex items-center justify-between">
+                <span class="font-headline-md text-headline-md uppercase text-on-surface">Squat</span>
+                <div class="flex gap-4">
+                  <div class="text-right">
+                    <p data-id="history-exercise-sets-2" class="font-label-mono text-label-mono text-secondary">2</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
+                  </div>
+                  <div class="text-right">
+                    <p data-id="history-exercise-reps-2" class="font-label-mono text-label-mono text-secondary">8</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">REPS</p>
+                  </div>
+                  <div class="text-right">
+                    <p data-id="history-exercise-max-weight-2" class="font-label-mono text-label-mono text-secondary">275</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </button>
-        </div>
+            </button>
+          </div>
 
-        <div class="mt-4 grid grid-cols-3 gap-3">
-          <div class="border-4 border-on-surface bg-on-surface p-3">
-            <p class="font-label-mono text-label-mono uppercase text-background">VOLUME</p>
-            <p data-id="history-total-volume" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">4,225</p>
-            <p class="font-label-mono text-label-mono text-background">LB TOTAL</p>
-          </div>
-          <div class="border-4 border-on-surface bg-on-surface p-3">
-            <p class="font-label-mono text-label-mono uppercase text-background">SETS</p>
-            <p data-id="history-total-sets" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">5</p>
-            <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
-          </div>
-          <div class="border-4 border-on-surface bg-on-surface p-3">
-            <p class="font-label-mono text-label-mono uppercase text-background">REPS</p>
-            <p data-id="history-total-reps" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">21</p>
-            <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <div class="border-2 border-on-surface bg-on-surface p-3">
+              <p class="font-label-mono text-label-mono uppercase text-background">VOLUME</p>
+              <p data-id="history-total-volume" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">4,225</p>
+              <p class="font-label-mono text-label-mono text-background">LB TOTAL</p>
+            </div>
+            <div class="border-2 border-on-surface bg-on-surface p-3">
+              <p class="font-label-mono text-label-mono uppercase text-background">SETS</p>
+              <p data-id="history-total-sets" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">5</p>
+              <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
+            </div>
+            <div class="border-2 border-on-surface bg-on-surface p-3">
+              <p class="font-label-mono text-label-mono uppercase text-background">REPS</p>
+              <p data-id="history-total-reps" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">21</p>
+              <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
     <section id="history-date-2026-12-09" class="mb-8 w-full">
-      <div id="history-log-list-2026-12-09" class="border-4 border-on-surface bg-tertiary-fixed p-5">
-        <div class="mb-4 border-4 border-on-surface bg-primary px-3 py-1">
-          <span class="font-label-bold text-label-bold uppercase text-on-primary">WED, 09 DEC 2026</span>
-        </div>
+      <div class="border-4 border-on-surface bg-tertiary-fixed">
+        <div id="history-log-list-2026-12-09" class="p-5">
+          <div class="mb-4">
+            <div class="inline-block border-2 border-on-surface bg-primary px-2 py-0.5 neo-shadow">
+              <span class="font-label-bold text-label-bold uppercase text-on-primary">WED, 09 DEC 2026</span>
+            </div>
+          </div>
 
-        <div class="flex flex-col gap-3">
-          <button type="button" id="history-exercise-btn-3" class="w-full border-4 border-on-surface bg-surface-container p-4 text-left neo-shadow transition-all active-press">
-            <div class="flex items-center justify-between">
-              <span class="font-headline-md text-headline-md uppercase text-on-surface">Deadlift</span>
-              <div class="flex gap-4">
-                <div class="text-right">
-                  <p data-id="history-exercise-sets-3" class="font-label-mono text-label-mono text-secondary">2</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
-                </div>
-                <div class="text-right">
-                  <p data-id="history-exercise-reps-3" class="font-label-mono text-label-mono text-secondary">8</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">REPS</p>
-                </div>
-                <div class="text-right">
-                  <p data-id="history-exercise-max-weight-3" class="font-label-mono text-label-mono text-secondary">365</p>
-                  <p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+          <div class="flex flex-col gap-3">
+            <button type="button" id="history-exercise-btn-3" class="border-2 border-on-surface bg-surface text-on-surface font-label-bold text-label-bold uppercase px-3 py-2 neo-shadow active-press transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <div class="flex items-center justify-between">
+                <span class="font-headline-md text-headline-md uppercase text-on-surface">Deadlift</span>
+                <div class="flex gap-4">
+                  <div class="text-right">
+                    <p data-id="history-exercise-sets-3" class="font-label-mono text-label-mono text-secondary">2</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">SETS</p>
+                  </div>
+                  <div class="text-right">
+                    <p data-id="history-exercise-reps-3" class="font-label-mono text-label-mono text-secondary">8</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">REPS</p>
+                  </div>
+                  <div class="text-right">
+                    <p data-id="history-exercise-max-weight-3" class="font-label-mono text-label-mono text-secondary">365</p>
+                    <p class="font-label-mono text-label-mono uppercase text-secondary">MAX LB</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </button>
-        </div>
+            </button>
+          </div>
 
-        <div class="mt-4 grid grid-cols-3 gap-3">
-          <div class="border-4 border-on-surface bg-on-surface p-3">
-            <p class="font-label-mono text-label-mono uppercase text-background">VOLUME</p>
-            <p data-id="history-total-volume-2" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">2,670</p>
-            <p class="font-label-mono text-label-mono text-background">LB TOTAL</p>
-          </div>
-          <div class="border-4 border-on-surface bg-on-surface p-3">
-            <p class="font-label-mono text-label-mono uppercase text-background">SETS</p>
-            <p data-id="history-total-sets-2" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">2</p>
-            <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
-          </div>
-          <div class="border-4 border-on-surface bg-on-surface p-3">
-            <p class="font-label-mono text-label-mono uppercase text-background">REPS</p>
-            <p data-id="history-total-reps-2" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">8</p>
-            <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
+          <div class="mt-4 grid grid-cols-3 gap-3">
+            <div class="border-2 border-on-surface bg-on-surface p-3">
+              <p class="font-label-mono text-label-mono uppercase text-background">VOLUME</p>
+              <p data-id="history-total-volume" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">2,670</p>
+              <p class="font-label-mono text-label-mono text-background">LB TOTAL</p>
+            </div>
+            <div class="border-2 border-on-surface bg-on-surface p-3">
+              <p class="font-label-mono text-label-mono uppercase text-background">SETS</p>
+              <p data-id="history-total-sets" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">2</p>
+              <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
+            </div>
+            <div class="border-2 border-on-surface bg-on-surface p-3">
+              <p class="font-label-mono text-label-mono uppercase text-background">REPS</p>
+              <p data-id="history-total-reps" class="mt-1 font-headline-md text-headline-md font-black text-tertiary-fixed">8</p>
+              <p class="font-label-mono text-label-mono text-background">COMPLETED</p>
+            </div>
           </div>
         </div>
       </div>
